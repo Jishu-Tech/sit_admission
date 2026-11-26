@@ -1,0 +1,453 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counsellor Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f5f9;
+            color: #333;
+        }
+
+        .header {
+            background: #173b67;
+            color: white;
+            padding: 18px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h2 {
+            font-size: 22px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .logout {
+            background: #e74c3c;
+            color: white;
+            padding: 9px 15px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 25px auto;
+            padding: 0 15px;
+        }
+
+        .welcome {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .welcome h3 {
+            color: #173b67;
+            margin-bottom: 8px;
+        }
+
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .section h3 {
+            color: #173b67;
+            margin-bottom: 18px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 13px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        th {
+            background: #edf2f8;
+            color: #173b67;
+        }
+
+        tr:hover {
+            background: #f8faff;
+        }
+
+        .available,
+        .viewing,
+        .status-approved,
+        .status-pending {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .available {
+            color: #167442;
+            background: #e1f6e9;
+        }
+
+        .viewing {
+            color: #a45b00;
+            background: #fff0d8;
+        }
+
+        .status-approved {
+            color: #167442;
+            background: #e1f6e9;
+        }
+
+        .status-pending {
+            color: #a45b00;
+            background: #fff0d8;
+        }
+
+        .view-btn {
+            display: inline-block;
+            background: #1769aa;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .view-btn:hover {
+            background: #104d80;
+        }
+
+        .disabled-btn {
+            display: inline-block;
+            background: #aaa;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            cursor: not-allowed;
+        }
+
+        .empty-row {
+            text-align: center;
+            padding: 25px;
+            color: #777;
+        }
+
+        .refresh-btn {
+            background: #198754;
+            color: white;
+            border: none;
+            padding: 9px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        .refresh-btn:hover {
+            background: #126b40;
+        }
+
+        @media(max-width: 600px) {
+            .header {
+                padding: 15px;
+            }
+
+            .header h2 {
+                font-size: 18px;
+            }
+
+            .section {
+                padding: 13px;
+            }
+
+            .welcome {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <div class="header">
+
+        <h2>SIT Counsellor Dashboard</h2>
+
+        <div class="header-right">
+
+            <span>
+                Welcome, {{ counsellor_name }}
+                ({{ counsellor_id }})
+            </span>
+
+            <a href="{{ url_for('counsellor_logout') }}"
+               class="logout">
+                Logout
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <div class="container">
+
+        <!-- WELCOME SECTION -->
+
+        <div class="welcome">
+
+            <h3>Welcome to Counsellor Dashboard</h3>
+
+            <p>
+                Manage pending admission applications and
+                view applications assigned to you.
+            </p>
+
+        </div>
+
+
+        <!-- PENDING APPLICATIONS -->
+
+        <div class="section">
+
+            <h3>Pending Applications</h3>
+
+            <button class="refresh-btn"
+                    onclick="window.location.reload()">
+                Refresh Applications
+            </button>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Application ID</th>
+                            <th>Candidate Name</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for app in applications %}
+
+                        <tr>
+
+                            <td>{{ app.id }}</td>
+
+                            <td>
+                                {{ app.candidate or 'N/A' }}
+                            </td>
+
+                            <td>
+
+                                {% if app.can_open %}
+
+                                    <span class="available">
+                                        Available
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="viewing">
+                                        Already Viewing
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if app.can_open %}
+
+                                    <a class="view-btn"
+                                       href="{{ url_for('counsellor_view', admission_id=app.id) }}">
+                                        View / Pull
+                                    </a>
+
+                                {% else %}
+
+                                    <span class="disabled-btn">
+                                        Already Viewing
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="4" class="empty-row">
+                                No Pending Applications Found
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+
+        <!-- MY PULLED APPLICATIONS -->
+
+        <div class="section">
+
+            <h3>My Pulled Applications</h3>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Application ID</th>
+                            <th>Rec ID</th>
+                            <th>Candidate Name</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                            <th>Last Pulled</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in my_pulled_applications %}
+
+                        <tr>
+
+                            <td>{{ item.id }}</td>
+
+                            <td>
+                                {{ item.rec_id or 'N/A' }}
+                            </td>
+
+                            <td>
+                                {{ item.candidate or 'N/A' }}
+                            </td>
+
+                            <td>
+                                {{ item.department or 'N/A' }}
+                            </td>
+
+                            <td>
+
+                                {% if item.record_type == 'pending' %}
+
+                                    <span class="status-pending">
+                                        Pending
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-approved">
+                                        Approved
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+                                {{ item.last_pulled_at or 'N/A' }}
+                            </td>
+
+                            <td>
+
+                                {% if item.record_type == 'pending' %}
+
+                                    <a class="view-btn"
+                                       href="{{ url_for('counsellor_view', admission_id=item.id) }}">
+                                        View
+                                    </a>
+
+                                {% else %}
+
+                                    <a class="view-btn"
+                                       href="{{ url_for('final_admission_details', admission_id=item.id) }}">
+                                        View
+                                    </a>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="7" class="empty-row">
+                                You have not pulled any applications yet.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

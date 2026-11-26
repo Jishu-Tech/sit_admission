@@ -1,0 +1,558 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recommendation for Admission Purpose</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #eee;
+    color: #111;
+    font-family: "Times New Roman", serif;
+    padding: 18px;
+}
+
+.sheet {
+    width: 210mm;
+    min-height: 297mm;
+    margin: auto;
+    background: #fff;
+    padding: 18mm 17mm 16mm;
+    box-shadow: 0 2px 12px #0002;
+}
+
+.heading {
+    text-align: center;
+}
+
+.heading h1 {
+    font-size: 20pt;
+    margin: 0 0 5px;
+}
+
+.heading .unit {
+    font-size: 16pt;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+.heading h2 {
+    font-size: 16pt;
+    text-decoration: underline;
+    margin: 0;
+}
+
+.ref {
+    text-align: center;
+    height: 35px;
+    padding-top: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+th, td {
+    border: 1.35px solid #222;
+    padding: 5px 8px;
+}
+
+thead th {
+    height: 34px;
+    text-align: center;
+    font-size: 13pt;
+}
+
+.num {
+    width: 11%;
+    text-align: center;
+    font-weight: bold;
+}
+
+.part {
+    width: 34%;
+    font-weight: bold;
+}
+
+.details {
+    width: 55%;
+}
+
+tbody td {
+    font-size: 13pt;
+    vertical-align: middle;
+}
+
+tbody tr {
+    height: 48px;
+}
+
+tbody tr.r1,
+tbody tr.r2 {
+    height: 58px;
+}
+
+tbody tr.r3 {
+    height: 42px;
+}
+
+tbody tr.r5 {
+    height: 39px;
+}
+
+input, textarea, select {
+    font: 13pt "Times New Roman", serif;
+    color: #111;
+    background: transparent;
+    border: 0;
+    outline: none;
+    width: 100%;
+    padding: 2px;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 35px;
+}
+
+.signatures {
+    display: flex;
+    justify-content: space-between;
+    margin: 30px 4px 0;
+    gap: 55px;
+}
+
+.signature {
+    width: 43%;
+    font-size: 13pt;
+    font-weight: bold;
+}
+
+.signature .line {
+    height: 35px;
+    border-bottom: 1px dotted #222;
+    margin-bottom: 8px;
+}
+
+.signature:last-child {
+    text-align: center;
+}
+
+.signature input[type="file"] {
+    display: block;
+    margin-top: 10px;
+    font-size: 11pt;
+}
+
+.buttons {
+    width: 210mm;
+    margin: 12px auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+button {
+    border: 0;
+    border-radius: 4px;
+    padding: 10px 20px;
+    background: #173d68;
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button.clear {
+    background: #555;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media(max-width: 800px) {
+    body {
+        padding: 0;
+        background: white;
+    }
+
+    .sheet {
+        width: 100%;
+        min-height: 0;
+        padding: 24px 16px;
+        box-shadow: none;
+    }
+
+    .buttons {
+        width: 100%;
+        padding: 0 12px 12px;
+    }
+
+    .heading h1 {
+        font-size: 19px;
+    }
+
+    .heading .unit,
+    .heading h2 {
+        font-size: 16px;
+    }
+
+    tbody td,
+    thead th {
+        font-size: 14px;
+        padding: 5px 4px;
+    }
+
+    input, textarea, select {
+        font-size: 14px;
+    }
+
+    .signatures {
+        gap: 20px;
+    }
+}
+
+@media print {
+    body {
+        padding: 0;
+        background: #fff;
+    }
+
+    .sheet {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0;
+        padding: 18mm 17mm 16mm;
+        box-shadow: none;
+    }
+
+    .buttons {
+        display: none;
+    }
+
+    @page {
+        size: A4;
+        margin: 0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main class="sheet">
+
+<header class="heading">
+    <h1>SILIGURI INSTITUTE OF TECHNOLOGY</h1>
+    <div class="unit">(A Unit of Techno India Group)</div>
+    <h2>RECOMMENDATION FOR ADMISSION PURPOSE</h2>
+</header>
+
+<div class="ref">
+    <b>Rec ID: </b>
+    <input type="text"
+           name="rec_id_display"
+           id="rec_id"
+           readonly
+           placeholder="Generating..."
+           style="width:180px;text-align:center;font-weight:bold">
+</div>
+
+<form id="admissionForm" enctype="multipart/form-data">
+
+<table>
+<thead>
+<tr>
+    <th class="num">SL. NO</th>
+    <th class="part">PARTICULARS</th>
+    <th class="details">DETAILS</th>
+</tr>
+</thead>
+
+<tbody>
+
+<tr class="r1">
+<td class="num">01.</td>
+<td class="part">Name of the Candidate<br>with Cell Number*</td>
+<td>
+<textarea name="candidate" required></textarea>
+</td>
+</tr>
+
+<tr class="r2">
+<td class="num">02.</td>
+<td class="part">Name of the Guardian<br>with Cell Number*</td>
+<td>
+<textarea name="guardian" required></textarea>
+</td>
+</tr>
+
+<tr class="r3">
+<td class="num">03.</td>
+<td class="part">Department Opted*</td>
+<td>
+<input type="text" name="department" required>
+</td>
+</tr>
+
+<tr>
+<td class="num">04.</td>
+<td class="part">Admission Type<br>(Full / Provisional)</td>
+<td>
+<select name="admission_type">
+    <option value="">Select</option>
+    <option value="Full">Full</option>
+    <option value="Provisional">Provisional</option>
+</select>
+</td>
+</tr>
+
+<tr class="r5">
+<td class="num">05.</td>
+<td class="part">Total Admission Fees*</td>
+<td>
+<input type="number" name="total_fees" step="0.01" min="0">
+</td>
+</tr>
+
+<tr>
+    <td class="num">06.</td>
+    <td class="part">Amount Paid as<br>Booking with Date*</td>
+    <td>
+        <input
+            type="number"
+            name="amount_paid"
+            placeholder="Enter Amount"
+            min="0"
+            step="0.01"
+            required
+        >
+
+        <input
+            type="date"
+            name="amount_paid_date"
+            id="amount_paid_date"
+            required
+        >
+    </td>
+</tr
+
+<tr>
+<td class="num">07.</td>
+<td class="part">Amount Due<br>(if any)</td>
+<td>
+<input type="text" name="amount_due">
+</td>
+</tr>
+
+<tr>
+<td class="num">08.</td>
+<td class="part">Payable Date of Due<br>Amount (if any)</td>
+<td>
+<input type="date" name="due_date">
+</td>
+</tr>
+
+<tr>
+<td class="num">09.</td>
+<td class="part">Mode of Admission</td>
+<td>
+<input type="text" name="admission_mode">
+</td>
+</tr>
+
+<tr>
+<td class="num">10.</td>
+<td class="part">Documents Pending<br>(if any)</td>
+<td>
+<textarea name="documents_pending"></textarea>
+</td>
+</tr>
+
+</tbody>
+</table>
+
+<section class="signatures">
+
+    <div class="signature">
+        <div class="line"></div>
+        Signature of<br>Parent / Guardian
+
+        <input type="file"
+               id="parent_signature"
+               name="parent_signature"
+               accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+    </div>
+
+    <!----
+    div class="signature">
+        <div class="line"></div>
+        Forwarded By<br>Admission Cell
+
+        <input type="file"
+               id="admission_signature"
+               name="admission_signature"
+               accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+    </!---->
+
+</section>
+
+</form>
+</main>
+
+<div class="buttons">
+
+    <button class="clear" type="button" onclick="clearForm()">
+        Clear Form
+    </button>
+
+    <button type="button" id="submitBtn" onclick="goNext()">
+        Submit & Next
+    </button>
+
+</div>
+
+<script>
+
+// Generate unique-looking recommendation ID
+function generateRecID() {
+
+    const year = new Date().getFullYear();
+
+    const randomNumber = Math.floor(
+        100000 + Math.random() * 900000
+    );
+
+    const recID = "SIT-" + year + "-" + randomNumber;
+
+    document.getElementById("rec_id").value = recID;
+
+    sessionStorage.setItem("studentID", recID);
+
+    return recID;
+}
+
+
+// Load or generate Rec ID
+window.addEventListener("DOMContentLoaded", function() {
+
+    const savedID = sessionStorage.getItem("studentID");
+
+    if (savedID) {
+        document.getElementById("rec_id").value = savedID;
+    } else {
+        generateRecID();
+    }
+
+});
+
+
+// Submit admission form
+async function goNext() {
+
+    const form = document.getElementById("admissionForm");
+    const submitBtn = document.getElementById("submitBtn");
+
+    if (!form.reportValidity()) {
+        return;
+    }
+
+    const recID = document.getElementById("rec_id").value;
+
+    if (!recID) {
+        alert("Recommendation ID not generated. Please reload the page.");
+        return;
+    }
+
+    const formData = new FormData(form);
+
+    // Add Rec ID because the input is outside the form
+    formData.append("rec_id", recID);
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Saving...";
+
+    try {
+
+        const response = await fetch("/save-admission", {
+            method: "POST",
+            body: formData
+        });
+
+        const raw = await response.text();
+
+        let result;
+
+        try {
+            result = JSON.parse(raw);
+        } catch (error) {
+            throw new Error(
+                "Invalid server response: " + raw.substring(0, 300)
+            );
+        }
+
+        if (!response.ok || !result.success) {
+            alert(result.message || "Unable to save admission data.");
+            return;
+        }
+
+        // Save complete server response
+        sessionStorage.setItem(
+            "admissionData",
+            JSON.stringify(result)
+        );
+
+        sessionStorage.setItem(
+            "studentID",
+            result.rec_id || recID
+        );
+
+        // Go to document checklist
+        window.location.href = "/2nd.html";
+
+    } catch (error) {
+
+        console.error("Admission submission error:", error);
+        alert(error.message || "Error connecting to server!");
+
+    } finally {
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit & Next";
+
+    }
+}
+
+
+// Clear form
+function clearForm() {
+
+    const confirmClear = confirm(
+        "Are you sure you want to clear this form?"
+    );
+
+    if (!confirmClear) {
+        return;
+    }
+
+    document.getElementById("admissionForm").reset();
+
+    // Generate a new ID for the cleared form
+    generateRecID();
+
+}
+
+</script>
+
+</body>
+</html>

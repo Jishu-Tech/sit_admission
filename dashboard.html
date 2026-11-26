@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admission Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #263b5e;
+        }
+
+        .top-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin: 15px 0;
+        }
+
+        .counsellor-btn {
+            display: inline-block;
+            background: #198754;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .counsellor-btn:hover {
+            background: #146c43;
+        }
+
+        .summary {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .summary div {
+            flex: 1;
+            min-width: 140px;
+            background: #eef2f7;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 11px;
+            text-align: left;
+        }
+
+        th {
+            background: #263b5e;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .pull-btn {
+            display: inline-block;
+            background: #0d6efd;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 4px;
+            text-decoration: none;
+        }
+
+        .pull-btn:hover {
+            background: #084298;
+        }
+
+        .pending {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        .complete {
+            color: green;
+            font-weight: bold;
+        }
+
+        .available {
+            color: green;
+            font-weight: bold;
+        }
+
+        .viewing {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+            }
+
+            .container {
+                padding: 12px;
+            }
+
+            .top-actions {
+                justify-content: center;
+            }
+
+            .counsellor-btn {
+                width: 100%;
+                text-align: center;
+                box-sizing: border-box;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Admission Dashboard</h2>
+
+    <!-- Counsellor Login Button -->
+    <div class="top-actions">
+        <a href="{{ url_for('counsellor_login') }}"
+        class="counsellor-btn">
+            Counsellor Login
+        </a>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary">
+
+        <div>
+            <h3>{{ total_admissions }}</h3>
+            <p>Pending Applications</p>
+        </div>
+
+        <div>
+            <h3>{{ documents_submitted }}</h3>
+            <p>Documents Complete</p>
+        </div>
+
+        <div>
+            <h3>{{ pending_documents }}</h3>
+            <p>Documents Incomplete</p>
+        </div>
+
+    </div>
+
+    <!-- Admission Table -->
+    <div class="table-wrap">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Sl No.</th>
+                    <th>Recommendation ID</th>
+                    <th>Candidate</th>
+                    <th>Guardian</th>
+                    <th>Department</th>
+                    <th>Admission Type</th>
+                    <th>Document Status</th>
+                    <th>Viewing Counsellor</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+            {% for admission in admissions %}
+
+                <tr>
+                    <td>{{ loop.index }}</td>
+
+                    <td>{{ admission.rec_id }}</td>
+
+                    <td>{{ admission.candidate }}</td>
+
+                    <td>{{ admission.guardian }}</td>
+
+                    <td>{{ admission.department }}</td>
+
+                    <td>{{ admission.admission_type }}</td>
+
+                    <td>
+                        {% if admission.documents_submitted %}
+                            <span class="complete">Complete</span>
+                        {% else %}
+                            <span class="pending">Incomplete</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if admission.viewing_counsellor_id %}
+                            <span class="viewing">
+                                {{ admission.viewing_counsellor_id }} Viewing
+                            </span>
+                        {% else %}
+                            <span class="available">Available</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a class="pull-btn"
+                           href="{{ url_for(
+                               'admission_details',
+                               admission_id=admission.id
+                           ) }}">
+                            Pull
+                        </a>
+                    </td>
+                </tr>
+
+            {% else %}
+
+                <tr>
+                    <td colspan="9" style="text-align:center;">
+                        No pending applications found.
+                    </td>
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admission Portal</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #eaf1fb, #f8fafc);
+      color: #1f2937;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+      padding: 40px 30px;
+      text-align: center;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      margin-bottom: 12px;
+      color: #173b70;
+      font-size: 30px;
+    }
+
+    .subtitle {
+      margin-bottom: 30px;
+      color: #64748b;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .option {
+      min-height: 155px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 22px 15px;
+      border: 1px solid #dbe4f0;
+      border-radius: 14px;
+      background: #fff;
+      color: #173b70;
+      text-decoration: none;
+      transition: all 0.25s ease;
+    }
+
+    .option:hover {
+      border-color: #2563eb;
+      background: #f3f7ff;
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(37,99,235,0.10);
+    }
+
+    .icon {
+      font-size: 38px;
+    }
+
+    .option strong {
+      font-size: 18px;
+    }
+
+    .option span:last-child {
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 25px;
+      color: #2563eb;
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 30px 18px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+
+      .options {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .option {
+        min-height: 125px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <h1>Admission Portal</h1>
+    <p class="subtitle">Welcome! Choose an option to continue.</p>
+
+    <div class="options">
+
+      <a class="option" href="{{ url_for('fst') }}">
+        <span class="icon">📝</span>
+        <strong>New Registration</strong>
+        <span>Start a new admission application</span>
+      </a>
+
+      <a class="option" href="{{ url_for('check_admission_status') }}">
+        <span class="icon">🔎</span>
+        <strong>Check Status</strong>
+        <span>Check your application status</span>
+      </a>
+
+    </div>
+
+    <a class="back-link" href="{{ url_for('home') }}">
+      ← Back to Home
+    </a>
+
+  </main>
+
+</body>
+</html>

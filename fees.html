@@ -1,0 +1,857 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SIT Fee Payment</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #123b68;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+header h2 {
+    margin: 0;
+}
+
+.container {
+    max-width: 950px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #00000012;
+    margin-bottom: 20px;
+}
+
+h3 {
+    margin-top: 0;
+    color: #123b68;
+}
+
+input, button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+input {
+    border: 1px solid #cbd5e1;
+}
+
+button {
+    border: none;
+    background: #123b68;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #0b2c50;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.message {
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+.error {
+    color: #dc2626;
+}
+
+.success {
+    color: #15803d;
+}
+
+.student-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.info {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 13px;
+    border-radius: 8px;
+}
+
+.info small {
+    display: block;
+    color: #64748b;
+    margin-bottom: 5px;
+}
+
+.info strong {
+    overflow-wrap: anywhere;
+}
+
+.amount-due {
+    color: #dc2626;
+    font-size: 22px;
+}
+
+.payment-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.qr-box {
+    text-align: center;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 15px;
+}
+
+.qr-box img {
+    max-width: 230px;
+    width: 100%;
+    min-height: 180px;
+    object-fit: contain;
+}
+
+.hidden {
+    display: none !important;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+th {
+    background: #f8fafc;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.notice {
+    background: #fff7ed;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: #0008;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    width: 100%;
+    max-width: 550px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 22px;
+    border-radius: 12px;
+}
+
+.receipt {
+    border: 1px solid #cbd5e1;
+    padding: 18px;
+    line-height: 1.7;
+}
+
+.receipt h2, .receipt h3 {
+    text-align: center;
+}
+
+.receipt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px dashed #cbd5e1;
+    padding: 7px 0;
+}
+
+.receipt-row span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.modal-buttons button {
+    flex: 1;
+}
+
+.secondary {
+    background: #64748b;
+}
+
+@media (max-width: 650px) {
+    .student-grid,
+    .payment-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    th, td {
+        padding: 8px;
+    }
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    #receiptArea,
+    #receiptArea * {
+        visibility: visible;
+    }
+
+    #receiptArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+
+    .modal-buttons {
+        display: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>Siliguri Institute of Technology</h2>
+    <p>Student Fee Payment Portal</p>
+</header>
+
+<div class="container">
+
+    <!-- REC ID SEARCH -->
+    <div class="card">
+        <h3>Find Student</h3>
+
+        <label>Recommendation ID (Rec ID)</label>
+        <input
+            type="text"
+            id="recId"
+            placeholder="Enter your Recommendation ID"
+            autocomplete="off"
+        >
+
+        <button onclick="loadStudent()">Search Student</button>
+
+        <div id="searchMessage" class="message"></div>
+    </div>
+
+    <!-- STUDENT DETAILS -->
+    <div id="studentSection" class="card hidden">
+
+        <h3>Student Fee Details</h3>
+
+        <div class="student-grid">
+
+            <div class="info">
+                <small>Student Name</small>
+                <strong id="studentName">-</strong>
+            </div>
+
+            <div class="info">
+                <small>Student ID</small>
+                <strong id="studentId">-</strong>
+            </div>
+
+            <div class="info">
+                <small>Recommendation ID</small>
+                <strong id="studentRecId">-</strong>
+            </div>
+
+            <div class="info">
+                <small>Department</small>
+                <strong id="studentDepartment">-</strong>
+            </div>
+
+            <div class="info">
+                <small>Total Fees</small>
+                <strong id="totalFees">₹0.00</strong>
+            </div>
+
+            <div class="info">
+                <small>Amount Paid</small>
+                <strong id="amountPaid">₹0.00</strong>
+            </div>
+
+            <div class="info">
+                <small>Amount Due</small>
+                <strong class="amount-due" id="amountDue">₹0.00</strong>
+            </div>
+
+            <div class="info">
+                <small>Due Date</small>
+                <strong id="dueDate">-</strong>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- PAYMENT -->
+    <div id="paymentSection" class="card hidden">
+
+        <h3>Make Payment</h3>
+
+        <div class="payment-layout">
+
+            <div>
+                <label>Payment Amount (₹)</label>
+                <input
+                    type="number"
+                    id="paymentAmount"
+                    min="1"
+                    step="0.01"
+                    placeholder="Enter amount"
+                >
+
+                <button onclick="generateQR()">
+                    Generate UPI QR
+                </button>
+
+                <div id="amountMessage" class="message"></div>
+
+                <br>
+
+                <div class="notice">
+                    Scan the QR using your UPI app and complete payment.
+                    Then enter the transaction details below.
+
+                    <br><br>
+
+                    This portal does not automatically verify payment
+                    with your bank.
+                </div>
+            </div>
+
+            <div class="qr-box">
+
+                <strong>UPI QR Code</strong>
+
+                <div>
+                    <img
+                        id="qrImage"
+                        alt="UPI Payment QR"
+                        src=""
+                    >
+                </div>
+
+                <p>
+                    <strong>Payee:</strong>
+                    Siliguri Institute of Technology
+                </p>
+
+                <p>
+                    <strong>UPI ID:</strong>
+                    <span id="upiId">9832309462@ibl</span>
+                </p>
+
+                <p>
+                    <strong>QR Amount:</strong>
+                    ₹<span id="qrAmount">0.00</span>
+                </p>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <h3>Submit Transaction Details</h3>
+
+        <label>Transaction ID / UTR</label>
+        <input
+            type="text"
+            id="transactionId"
+            placeholder="Enter UPI transaction ID"
+            maxlength="150"
+        >
+
+        <label>Your UPI ID</label>
+        <input
+            type="text"
+            id="payerUpi"
+            placeholder="example@upi"
+            maxlength="150"
+        >
+
+        <button onclick="submitPayment()" id="submitButton">
+            Submit Payment Record
+        </button>
+
+        <div id="paymentMessage" class="message"></div>
+
+    </div>
+
+    <!-- PAYMENT HISTORY -->
+    <div id="historySection" class="card hidden">
+
+        <h3>Payment History</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th>Amount</th>
+                        <th>Total Paid</th>
+                        <th>Due</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="historyBody"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- RECEIPT POPUP -->
+<div id="receiptModal" class="modal hidden">
+
+    <div class="modal-content">
+
+        <div id="receiptArea" class="receipt">
+            <h2>Siliguri Institute of Technology</h2>
+            <h3>Fee Payment Receipt</h3>
+
+            <div id="receiptContent"></div>
+
+            <p style="text-align:center; font-size:12px;">
+                User submitted payment record.
+                Not bank verified.
+            </p>
+        </div>
+
+        <div class="modal-buttons">
+            <button onclick="window.print()">Print / Save PDF</button>
+            <button class="secondary" onclick="closeReceipt()">Close</button>
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+let currentStudent = null;
+
+const instituteUPI = "9832309462@ibl";
+const instituteName = "Siliguri Institute of Technology";
+
+
+function money(value) {
+    return Number(value || 0).toFixed(2);
+}
+
+
+function showMessage(id, message, isError = false) {
+    const element = document.getElementById(id);
+
+    element.textContent = message;
+    element.className = "message " + (isError ? "error" : "success");
+}
+
+
+async function loadStudent() {
+
+    const recId = document.getElementById("recId").value.trim();
+
+    if (!recId) {
+        showMessage("searchMessage", "Please enter Rec ID.", true);
+        return;
+    }
+
+    showMessage("searchMessage", "Searching student...");
+
+    document.getElementById("studentSection").classList.add("hidden");
+    document.getElementById("paymentSection").classList.add("hidden");
+    document.getElementById("historySection").classList.add("hidden");
+
+    try {
+
+        const response = await fetch("/get-fee-details", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                rec_id: recId
+            })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+            showMessage("searchMessage", result.message, true);
+            return;
+        }
+
+        currentStudent = result.student;
+
+        document.getElementById("studentName").textContent =
+            currentStudent.name;
+
+        document.getElementById("studentId").textContent =
+            currentStudent.student_id;
+
+        document.getElementById("studentRecId").textContent =
+            currentStudent.rec_id;
+
+        document.getElementById("studentDepartment").textContent =
+            currentStudent.department;
+
+        document.getElementById("totalFees").textContent =
+            "₹" + money(currentStudent.total_fees);
+
+        document.getElementById("amountPaid").textContent =
+            "₹" + money(currentStudent.amount_paid);
+
+        document.getElementById("amountDue").textContent =
+            "₹" + money(currentStudent.amount_due);
+
+        document.getElementById("dueDate").textContent =
+            currentStudent.due_date || "Not specified";
+
+        document.getElementById("upiId").textContent =
+            instituteUPI;
+
+        document.getElementById("studentSection").classList.remove("hidden");
+
+        if (Number(currentStudent.amount_due) > 0) {
+            document.getElementById("paymentSection").classList.remove("hidden");
+        } else {
+            showMessage("searchMessage", "No outstanding fee is due.");
+        }
+
+        showMessage("searchMessage", "Approved student found.");
+
+        await loadHistory(currentStudent.rec_id);
+
+    } catch (error) {
+
+        showMessage(
+            "searchMessage",
+            "Server error. Please try again.",
+            true
+        );
+    }
+}
+
+
+function generateQR() {
+
+    if (!currentStudent) {
+        showMessage("amountMessage", "Search student first.", true);
+        return;
+    }
+
+    const amount = Number(
+        document.getElementById("paymentAmount").value
+    );
+
+    const due = Number(currentStudent.amount_due);
+
+    if (!amount || amount <= 0) {
+        showMessage("amountMessage", "Enter a valid amount.", true);
+        return;
+    }
+
+    if (amount > due) {
+        showMessage(
+            "amountMessage",
+            "Amount cannot exceed ₹" + money(due),
+            true
+        );
+        return;
+    }
+
+    const exactAmount = amount.toFixed(2);
+
+    const upiLink =
+        "upi://pay" +
+        "?pa=" + encodeURIComponent(instituteUPI) +
+        "&pn=" + encodeURIComponent(instituteName) +
+        "&am=" + encodeURIComponent(exactAmount) +
+        "&cu=INR" +
+        "&tn=" + encodeURIComponent(
+            "SIT Fee " + currentStudent.rec_id
+        );
+
+    const qrURL =
+        "https://api.qrserver.com/v1/create-qr-code/" +
+        "?size=250x250&data=" +
+        encodeURIComponent(upiLink);
+
+    document.getElementById("qrImage").src = qrURL;
+    document.getElementById("qrAmount").textContent = exactAmount;
+
+    showMessage(
+        "amountMessage",
+        "QR generated for ₹" + exactAmount
+    );
+}
+
+
+async function submitPayment() {
+
+    if (!currentStudent) {
+        showMessage("paymentMessage", "Search student first.", true);
+        return;
+    }
+
+    const amount = Number(
+        document.getElementById("paymentAmount").value
+    );
+
+    const transactionId =
+        document.getElementById("transactionId").value.trim();
+
+    const payerUpi =
+        document.getElementById("payerUpi").value.trim();
+
+    if (!amount || amount <= 0) {
+        showMessage("paymentMessage", "Enter payment amount.", true);
+        return;
+    }
+
+    if (amount > Number(currentStudent.amount_due)) {
+        showMessage("paymentMessage", "Amount exceeds due amount.", true);
+        return;
+    }
+
+    if (!transactionId || !payerUpi) {
+        showMessage(
+            "paymentMessage",
+            "Transaction ID and payer UPI ID are required.",
+            true
+        );
+        return;
+    }
+
+    const confirmed = confirm(
+        "Have you completed this UPI payment?\n\n" +
+        "This submission is user-confirmed and not bank verified."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const button = document.getElementById("submitButton");
+    button.disabled = true;
+    button.textContent = "Submitting...";
+
+    try {
+
+        const response = await fetch("/submit-fee-payment", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                rec_id: currentStudent.rec_id,
+                amount: amount.toFixed(2),
+                transaction_id: transactionId,
+                payer_upi_id: payerUpi
+            })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+            showMessage("paymentMessage", result.message, true);
+            return;
+        }
+
+        showMessage("paymentMessage", result.message);
+
+        openReceipt(result.receipt);
+
+        // Refresh latest fee balance and history
+        await loadStudent();
+
+        document.getElementById("transactionId").value = "";
+        document.getElementById("payerUpi").value = "";
+        document.getElementById("paymentAmount").value = "";
+        document.getElementById("qrImage").src = "";
+
+    } catch (error) {
+
+        showMessage(
+            "paymentMessage",
+            "Unable to submit payment. Please try again.",
+            true
+        );
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Submit Payment Record";
+    }
+}
+
+
+async function loadHistory(recId) {
+
+    try {
+
+        const response = await fetch("/fee-payment-history", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                rec_id: recId
+            })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+            return;
+        }
+
+        const body = document.getElementById("historyBody");
+        body.innerHTML = "";
+
+        result.history.forEach(payment => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                payment.invoice_no,
+                "₹" + money(payment.payment_amount),
+                "₹" + money(payment.total_paid),
+                "₹" + money(payment.remaining_due),
+                payment.payment_date,
+                payment.payment_status
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            body.appendChild(row);
+        });
+
+        document.getElementById("historySection").classList.remove("hidden");
+
+    } catch (error) {
+        console.log("History loading failed.");
+    }
+}
+
+
+function openReceipt(receipt) {
+
+    const fields = {
+        "Invoice No": receipt.invoice_no,
+        "Rec ID": receipt.rec_id,
+        "Student ID": receipt.student_id,
+        "Student Name": receipt.student_name,
+        "Payment Amount": "₹" + money(receipt.payment_amount),
+        "Total Paid": "₹" + money(receipt.total_paid),
+        "Remaining Due": "₹" + money(receipt.remaining_due),
+        "Transaction ID": receipt.transaction_id,
+        "Payer UPI ID": receipt.payer_upi_id,
+        "Institute UPI ID": receipt.institute_upi_id,
+        "Payment Date": receipt.payment_date,
+        "Status": receipt.payment_status
+    };
+
+    const container = document.getElementById("receiptContent");
+    container.innerHTML = "";
+
+    Object.entries(fields).forEach(([label, value]) => {
+
+        const row = document.createElement("div");
+        row.className = "receipt-row";
+
+        const left = document.createElement("span");
+        left.textContent = label;
+
+        const right = document.createElement("strong");
+        right.textContent = value;
+
+        row.appendChild(left);
+        row.appendChild(right);
+
+        container.appendChild(row);
+    });
+
+    document.getElementById("receiptModal").classList.remove("hidden");
+}
+
+
+function closeReceipt() {
+    document.getElementById("receiptModal").classList.add("hidden");
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,841 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admission Document Upload</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+    color: #222;
+}
+
+.container {
+    max-width: 950px;
+    margin: 20px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 3px 14px #00000012;
+}
+
+h2 {
+    margin-top: 0;
+    color: #183b65;
+}
+
+.candidate {
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1.9;
+    margin: 15px 0;
+}
+
+.candidate span {
+    color: #183b65;
+}
+
+.note {
+    color: #555;
+    margin-bottom: 20px;
+}
+
+.pending-box {
+    background: #fff8e8;
+    border: 1px solid #f0d28a;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+}
+
+.pending-box h3 {
+    margin-top: 0;
+    color: #805500;
+}
+
+#pendingList {
+    margin: 0;
+    padding-left: 22px;
+    line-height: 1.8;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 12px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+th {
+    background: #edf2f8;
+}
+
+.required {
+    color: red;
+}
+
+.replace-text {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #666;
+    font-weight: bold;
+}
+
+.status-selected {
+    color: #1769aa;
+    font-weight: bold;
+}
+
+.status-uploaded {
+    color: green;
+    font-weight: bold;
+}
+
+button {
+    border: none;
+    padding: 8px 13px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 3px;
+    font-size: 14px;
+}
+
+.view-btn {
+    background: #16803c;
+    color: white;
+}
+
+.change-btn {
+    background: #e6a700;
+    color: #222;
+}
+
+.submit-btn {
+    background: #183b65;
+    color: white;
+    padding: 12px 22px;
+    margin-top: 20px;
+    font-size: 15px;
+}
+
+button:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+    white-space: pre-line;
+}
+
+@media(max-width: 600px) {
+    body {
+        padding: 8px;
+    }
+
+    .container {
+        padding: 14px;
+    }
+
+    th, td {
+        padding: 8px;
+        font-size: 13px;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+    }
+
+    button {
+        font-size: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Admission Document Upload</h2>
+
+    <div class="candidate">
+        Candidate Name:
+        <span id="candidateName">Loading...</span>
+        <br>
+        Rec ID:
+        <span id="recId">Loading...</span>
+    </div>
+
+    <p class="note">
+        Upload available documents one by one.
+        Selected documents will be removed from Pending list.
+    </p>
+
+    <div class="pending-box">
+        <h3>Pending Documents:</h3>
+        <ul id="pendingList">
+            <li>Loading...</li>
+        </ul>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Document Name</th>
+                <th>Upload / Status</th>
+            </tr>
+        </thead>
+        <tbody id="documentTable"></tbody>
+    </table>
+
+    <button type="button"
+            class="submit-btn"
+            id="submitBtn"
+            onclick="submitDocuments()">
+        Upload Selected Documents
+    </button>
+
+    <div id="message"></div>
+
+</div>
+
+<script>
+
+// 1. DOCUMENT LIST
+
+const documents = [
+    "Passport Photo",
+    "10th Admit Card",
+    "10th Marksheet",
+    "12th Marksheet",
+    "Diploma Marksheet",
+    "Graduation Marksheet",
+    "Transfer Certificate",
+    "Entrance Admit Card",
+    "Entrance Exam Rank Card",
+    "Aadhaar Card",
+    "Guardian's PAN Card",
+    "Anti-Ragging Affidavit",
+    "Domicile Certificate",
+    "Bank Passbook"
+];
+
+
+// 2. MANDATORY DOCUMENTS
+
+const requiredDocuments = [1, 2, 3, 4, 6, 10, 11];
+
+
+// 3. VARIABLES
+
+let uploadedDocuments = new Set();
+let selectedDocuments = new Set();
+let selectedFiles = {};
+let uploadedFileUrls = {};
+
+
+// 4. GET REC ID
+
+let admissionData = {};
+
+try {
+    admissionData = JSON.parse(
+        sessionStorage.getItem("admissionData") || "{}"
+    );
+} catch (error) {
+    admissionData = {};
+}
+
+const flaskRecId = {{ rec_id | default('', true) | tojson }};
+
+const recId = String(
+    flaskRecId ||
+    admissionData.rec_id ||
+    admissionData.recId ||
+    admissionData.id ||
+    ""
+).trim();
+
+document.getElementById("recId").textContent =
+    recId || "Not Found";
+
+
+// 5. DOCUMENT NAME TO ID
+
+function documentIdFromName(name) {
+
+    return documents.findIndex(function(doc) {
+        return doc.toLowerCase() ===
+            String(name).trim().toLowerCase();
+    }) + 1;
+
+}
+
+
+// 6. PENDING DOCUMENT LIST
+
+function renderPendingList() {
+
+    const list = document.getElementById("pendingList");
+
+    list.innerHTML = "";
+
+    documents.forEach(function(name, index) {
+
+        const id = index + 1;
+
+        // Selected or uploaded documents will not appear
+        if (!uploadedDocuments.has(id) && !selectedFiles[id]) {
+
+            const item = document.createElement("li");
+            item.textContent = name;
+            list.appendChild(item);
+
+        }
+
+    });
+
+    if (list.children.length === 0) {
+
+        const item = document.createElement("li");
+        item.textContent = "No pending documents.";
+        list.appendChild(item);
+
+    }
+
+}
+
+
+// 7. RENDER TABLE
+
+function renderTable() {
+
+    const tbody = document.getElementById("documentTable");
+
+    tbody.innerHTML = "";
+
+    documents.forEach(function(name, index) {
+
+        const id = index + 1;
+
+        const row = document.createElement("tr");
+
+        const nameCell = document.createElement("td");
+
+        nameCell.textContent = id + ". " + name;
+
+        if (requiredDocuments.includes(id)) {
+
+            const star = document.createElement("strong");
+            star.className = "required";
+            star.textContent = " *";
+
+            nameCell.appendChild(star);
+
+        }
+
+        const statusCell = document.createElement("td");
+
+
+        // UPLOADED DOCUMENT
+
+        if (uploadedDocuments.has(id)) {
+
+            const status = document.createElement("span");
+
+            status.className = "status-uploaded";
+
+            status.textContent = selectedFiles[id]
+                ? "Replacement Selected"
+                : "Uploaded";
+
+            statusCell.appendChild(status);
+
+            // VIEW FILE BUTTON
+
+            const viewButton = document.createElement("button");
+
+            viewButton.type = "button";
+            viewButton.className = "view-btn";
+            viewButton.textContent = "View File";
+
+            viewButton.onclick = function() {
+                viewFile(id);
+            };
+
+            statusCell.appendChild(viewButton);
+
+            // CHANGE FILE BUTTON
+
+            const changeButton = document.createElement("button");
+
+            changeButton.type = "button";
+            changeButton.className = "change-btn";
+            changeButton.textContent = "Change File";
+
+            changeButton.onclick = function() {
+                chooseFile(id);
+            };
+
+            statusCell.appendChild(changeButton);
+
+            // NEW FILE NAME
+
+            if (selectedFiles[id]) {
+
+                const fileInfo = document.createElement("div");
+
+                fileInfo.className = "replace-text";
+
+                fileInfo.textContent =
+                    "New file: " + selectedFiles[id].name;
+
+                statusCell.appendChild(fileInfo);
+
+            }
+
+        }
+
+
+        // SELECTED NEW DOCUMENT
+
+        else if (selectedFiles[id]) {
+
+            const status = document.createElement("span");
+
+            status.className = "status-selected";
+            status.textContent = "Selected";
+
+            statusCell.appendChild(status);
+
+            const viewButton = document.createElement("button");
+
+            viewButton.type = "button";
+            viewButton.className = "view-btn";
+            viewButton.textContent = "View File";
+
+            viewButton.onclick = function() {
+
+                const file = selectedFiles[id];
+
+                if (file) {
+                    const fileUrl = URL.createObjectURL(file);
+                    window.open(fileUrl, "_blank");
+                }
+
+            };
+
+            statusCell.appendChild(viewButton);
+
+            const changeButton = document.createElement("button");
+
+            changeButton.type = "button";
+            changeButton.className = "change-btn";
+            changeButton.textContent = "Change File";
+
+            changeButton.onclick = function() {
+                chooseFile(id);
+            };
+
+            statusCell.appendChild(changeButton);
+
+            const fileInfo = document.createElement("div");
+
+            fileInfo.className = "replace-text";
+
+            fileInfo.textContent =
+                "Selected file: " + selectedFiles[id].name;
+
+            statusCell.appendChild(fileInfo);
+
+        }
+
+
+        // NOT UPLOADED
+
+        else {
+
+            const input = document.createElement("input");
+
+            input.type = "file";
+
+            input.accept = id === 1
+                ? ".jpg,.jpeg,.png"
+                : ".pdf,.jpg,.jpeg,.png";
+
+            input.onchange = function() {
+                handleFileSelection(id, input.files[0]);
+            };
+
+            statusCell.appendChild(input);
+
+            const info = document.createElement("div");
+
+            info.className = "replace-text";
+
+            info.textContent = requiredDocuments.includes(id)
+                ? "Mandatory *"
+                : "Optional (If Available)";
+
+            statusCell.appendChild(info);
+
+        }
+
+        row.appendChild(nameCell);
+        row.appendChild(statusCell);
+
+        tbody.appendChild(row);
+
+    });
+
+}
+
+
+// 8. CHOOSE FILE
+
+function chooseFile(id) {
+
+    const input = document.createElement("input");
+
+    input.type = "file";
+
+    input.accept = id === 1
+        ? ".jpg,.jpeg,.png"
+        : ".pdf,.jpg,.jpeg,.png";
+
+    input.onchange = function() {
+
+        if (!input.files || !input.files[0]) {
+            return;
+        }
+
+        handleFileSelection(id, input.files[0]);
+
+    };
+
+    input.click();
+
+}
+
+
+// 9. FILE VALIDATION
+
+function handleFileSelection(id, file) {
+
+    if (!file) return;
+
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    const allowedExtensions = id === 1
+        ? ["jpg", "jpeg", "png"]
+        : ["jpg", "jpeg", "png", "pdf"];
+
+    if (!allowedExtensions.includes(extension)) {
+
+        alert("Invalid file type for " + documents[id - 1]);
+        return;
+
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+
+        alert("File size must be below 10 MB.");
+        return;
+
+    }
+
+    selectedFiles[id] = file;
+
+    selectedDocuments.add(id);
+
+    // Immediately remove selected document from pending list
+    renderPendingList();
+
+    // Update table
+    renderTable();
+
+}
+
+
+// 10. VIEW FILE FUNCTION
+
+function viewFile(id) {
+
+    const fileUrl = uploadedFileUrls[id];
+
+    if (fileUrl) {
+
+        window.open(fileUrl, "_blank");
+
+    } else {
+
+        alert(
+            "File URL not available. Please check Flask file_urls response."
+        );
+
+    }
+
+}
+
+
+// 11. LOAD UPLOADED DOCUMENT DATA
+
+function setUploadedFromResponse(data) {
+
+    uploadedDocuments.clear();
+
+    uploadedFileUrls = {};
+
+    if (Array.isArray(data.uploaded_list)) {
+
+        data.uploaded_list.forEach(function(name) {
+
+            const id = documentIdFromName(name);
+
+            if (id > 0) {
+                uploadedDocuments.add(id);
+            }
+
+        });
+
+    }
+
+    if (data.file_urls) {
+
+        Object.keys(data.file_urls).forEach(function(id) {
+
+            const docId = Number(id);
+
+            uploadedFileUrls[docId] = data.file_urls[id];
+
+            if (docId >= 1 && docId <= documents.length) {
+                uploadedDocuments.add(docId);
+            }
+
+        });
+
+    }
+
+}
+
+
+// 12. LOAD EXISTING DOCUMENTS
+
+async function loadExistingDocuments() {
+
+    const message = document.getElementById("message");
+
+    if (!recId) {
+
+        document.getElementById("candidateName").textContent =
+            "Not Found";
+
+        message.textContent =
+            "Recommendation ID not found.";
+
+        renderPendingList();
+        renderTable();
+
+        return;
+
+    }
+
+    try {
+
+        const response = await fetch(
+            "/pending-documents/" + encodeURIComponent(recId)
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message || "Could not load student information."
+            );
+
+        }
+
+        document.getElementById("candidateName").textContent =
+            data.candidate || "Not Found";
+
+        document.getElementById("recId").textContent =
+            data.rec_id || recId;
+
+        setUploadedFromResponse(data);
+
+        message.textContent = "";
+
+    } catch (error) {
+
+        console.error(error);
+
+        document.getElementById("candidateName").textContent =
+            "Not Found";
+
+        message.textContent = error.message;
+
+    }
+
+    renderPendingList();
+    renderTable();
+
+}
+
+
+// 13. SUBMIT DOCUMENTS
+
+async function submitDocuments() {
+
+    const ids = Object.keys(selectedFiles);
+
+    const message = document.getElementById("message");
+
+    const button = document.getElementById("submitBtn");
+
+    if (ids.length === 0) {
+
+        message.textContent =
+            "Please select at least one document.";
+
+        return;
+
+    }
+
+    if (!recId) {
+
+        message.textContent =
+            "Recommendation ID not found.";
+
+        return;
+
+    }
+
+    button.disabled = true;
+
+    message.textContent = "Uploading documents...";
+
+    const formData = new FormData();
+
+    formData.append("rec_id", recId);
+
+    ids.forEach(function(id) {
+
+        formData.append(
+            "document_" + id,
+            selectedFiles[id]
+        );
+
+    });
+
+    try {
+
+        const response = await fetch("/submit", {
+
+            method: "POST",
+            body: formData
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message || "Upload failed."
+            );
+
+        }
+
+        // Clear selected files after successful upload
+
+        ids.forEach(function(id) {
+
+            selectedDocuments.delete(Number(id));
+
+            delete selectedFiles[id];
+
+        });
+
+        // Refresh database data
+
+        const refreshResponse = await fetch(
+            "/pending-documents/" + encodeURIComponent(recId)
+        );
+
+        const refreshData = await refreshResponse.json();
+
+        if (!refreshResponse.ok || !refreshData.success) {
+
+            message.textContent =
+                "Upload successful. Please reload the page to refresh documents.";
+
+            return;
+
+        }
+
+        setUploadedFromResponse(refreshData);
+
+        document.getElementById("candidateName").textContent =
+            refreshData.candidate || "Not Found";
+
+        document.getElementById("recId").textContent =
+            refreshData.rec_id || recId;
+
+        renderPendingList();
+        renderTable();
+
+        message.textContent =
+            data.message || "Documents uploaded successfully.";
+            // Documents uploaded successfully
+            message.textContent =
+                data.message || "Documents uploaded successfully.";
+
+            // Open Fee Payment page after 2 seconds
+            setTimeout(function() {
+                window.location.href = "{{ url_for('fees_page') }}";
+            }, 2000);
+
+    } catch (error) {
+
+        message.textContent =
+            "Upload error: " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+// 14. INITIAL PAGE LOAD
+
+renderPendingList();
+
+renderTable();
+
+loadExistingDocuments();
+
+</script>
+
+</body>
+</html>

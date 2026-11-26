@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application Details</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    padding: 20px;
+    margin: 0;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+}
+
+h2 {
+    text-align: center;
+    color: #263b5e;
+}
+
+h3 {
+    background: #263b5e;
+    color: white;
+    padding: 10px;
+    border-radius: 4px;
+    margin-top: 25px;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.item {
+    background: #f8f9fa;
+    border: 1px solid #ddd;
+    padding: 12px;
+    border-radius: 5px;
+    overflow-wrap: anywhere;
+}
+
+.item strong {
+    color: #263b5e;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background: #eef1f5;
+}
+
+.yes {
+    color: green;
+    font-weight: bold;
+}
+
+.na {
+    color: #777;
+    font-weight: bold;
+}
+
+.file-link {
+    color: #0d6efd;
+    text-decoration: none;
+    display: inline-block;
+    margin: 3px 5px 3px 0;
+    cursor: pointer;
+}
+
+.file-link:hover {
+    text-decoration: underline;
+}
+
+.decision-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin: 30px 0;
+    flex-wrap: wrap;
+}
+
+.approve-btn, .reject-btn {
+    border: none;
+    padding: 12px 35px;
+    color: white;
+    font-size: 16px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.approve-btn {
+    background: #198754;
+}
+
+.reject-btn {
+    background: #dc3545;
+}
+
+.back-btn {
+    display: inline-block;
+    background: #263b5e;
+    color: white;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+}
+
+/* DOCUMENT POPUP */
+
+#documentModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999999;
+    background: rgba(0,0,0,0.75);
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.popup-box {
+    width: 100%;
+    max-width: 850px;
+    height: 85vh;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.popup-header {
+    min-height: 55px;
+    background: #263b5e;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 15px;
+}
+
+.popup-header button {
+    border: none;
+    padding: 10px 22px;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.download-btn {
+    background: #198754;
+}
+
+.cancel-btn {
+    background: #dc3545;
+}
+
+.popup-preview {
+    flex: 1;
+    min-height: 0;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+}
+
+.popup-preview iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.popup-preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.preview-message {
+    color: #555;
+    text-align: center;
+}
+
+@media(max-width:650px) {
+    .details {
+        grid-template-columns: 1fr;
+    }
+
+    .container {
+        padding: 14px;
+    }
+
+    table {
+        font-size: 13px;
+    }
+
+    th, td {
+        padding: 7px;
+    }
+
+    #documentModal {
+        padding: 8px;
+    }
+
+    .popup-box {
+        height: 85vh;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Student Application Details</h2>
+
+    <!-- BASIC INFORMATION -->
+
+    <h3>Basic Information</h3>
+
+    <div class="details">
+
+        <div class="item">
+            <strong>Application ID:</strong> {{ admission.id }}
+        </div>
+
+        <div class="item">
+            <strong>Recommendation ID:</strong> {{ admission.rec_id }}
+        </div>
+
+        <div class="item">
+            <strong>Candidate:</strong> {{ admission.candidate }}
+        </div>
+
+        <div class="item">
+            <strong>Guardian:</strong> {{ admission.guardian }}
+        </div>
+
+        <div class="item">
+            <strong>Department:</strong> {{ admission.department }}
+        </div>
+
+        <div class="item">
+            <strong>Admission Type:</strong> {{ admission.admission_type }}
+        </div>
+
+        <div class="item">
+            <strong>Total Fees:</strong> {{ admission.total_fees }}
+        </div>
+
+        <div class="item">
+            <strong>Amount Paid:</strong> {{ admission.amount_paid or 0 }}
+        </div>
+
+        <div class="item">
+            <strong>Amount Due:</strong> {{ admission.amount_due or 0 }}
+        </div>
+
+        <div class="item">
+            <strong>Paid Date:</strong> {{ admission.amount_paid_date or '-' }}
+        </div>
+
+        <div class="item">
+            <strong>Due Date:</strong> {{ admission.due_date or '-' }}
+        </div>
+
+        <div class="item">
+            <strong>Admission Mode:</strong> {{ admission.admission_mode or '-' }}
+        </div>
+
+        <div class="item">
+            <strong>Address:</strong> {{ admission.address or '-' }}
+        </div>
+
+        <div class="item">
+            <strong>Application Date:</strong> {{ admission.created_at or '-' }}
+        </div>
+
+    </div>
+
+
+    <!-- UPLOADED DOCUMENTS -->
+
+    <h3>Uploaded Documents</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Sl No.</th>
+                <th>Document Name</th>
+                <th>Status</th>
+                <th>Uploaded File</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for doc in document_rows %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+
+                <td>{{ doc.document_name }}</td>
+
+                <td>
+                    {% if doc.status == 'Yes' %}
+                        <span class="yes">Uploaded</span>
+                    {% else %}
+                        <span class="na">N/A</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if doc.files %}
+
+                        {% for file in doc.files %}
+
+                            <a href="#"
+                               class="file-link document-open"
+                               data-view="{{ url_for('view_document', document_id=file.id) | e }}"
+                               data-download="{{ url_for('download_document', document_id=file.id) | e }}"
+                               data-filename="{{ (file.file_name or 'Document') | e }}">
+
+                                {{ file.file_name or 'View File' }}
+
+                            </a>
+
+                        {% endfor %}
+
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+
+        {% endfor %}
+
+        </tbody>
+    </table>
+
+
+    <!-- SIGNATURES -->
+
+    <h3>Signatures</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Signature Name</th>
+                <th>Status</th>
+                <th>File</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for sign in signatures %}
+
+            <tr>
+                <td>{{ sign.document_name }}</td>
+
+                <td>
+                    {% if sign.file_name %}
+                        <span class="yes">Uploaded</span>
+                    {% else %}
+                        <span class="na">Not Uploaded</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if sign.file_name %}
+
+                        <a href="#"
+                           class="file-link document-open"
+                           data-view="{{ url_for('view_document', document_id=sign.id) | e }}"
+                           data-download="{{ url_for('download_document', document_id=sign.id) | e }}"
+                           data-filename="{{ (sign.file_name or 'Signature') | e }}">
+
+                            View Signature
+
+                        </a>
+
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+
+        {% else %}
+
+            <tr>
+                <td colspan="3">No signatures found.</td>
+            </tr>
+
+        {% endfor %}
+
+        </tbody>
+    </table>
+
+
+    <!-- APPROVE AND REJECT -->
+
+    {% if not is_final %}
+
+    <div class="decision-buttons">
+
+        <form method="POST"
+              action="{{ url_for('approve_admission', admission_id=admission.id) }}"
+              onsubmit="return confirm('Are you sure you want to approve this application?');">
+
+            <button class="approve-btn" type="submit">
+                Approve
+            </button>
+
+        </form>
+
+        <button class="reject-btn"
+                type="button"
+                id="rejectButton">
+
+            Reject
+
+        </button>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- BACK BUTTON -->
+
+    <a class="back-btn"
+       href="{{ url_for('final_admissions') if is_final else url_for('dashboard') }}">
+
+        Back
+
+    </a>
+
+</div>
+
+
+<!-- DOCUMENT POPUP -->
+
+<div id="documentModal">
+
+    <div class="popup-box">
+
+        <div class="popup-header">
+
+            <button type="button"
+                    class="download-btn"
+                    id="downloadDocument">
+
+                Download
+
+            </button>
+
+            <button type="button"
+                    class="cancel-btn"
+                    id="cancelDocument">
+
+                Cancel
+
+            </button>
+
+        </div>
+
+        <div class="popup-preview" id="documentPreview"></div>
+
+    </div>
+
+</div>
+
+
+<script>
+(function () {
+
+    "use strict";
+
+    const modal = document.getElementById("documentModal");
+    const preview = document.getElementById("documentPreview");
+    const downloadButton = document.getElementById("downloadDocument");
+    const cancelButton = document.getElementById("cancelDocument");
+
+    let currentDownloadUrl = "";
+    let currentFileName = "";
+
+    console.log("DOCUMENT POPUP SCRIPT LOADED");
+
+
+    // OPEN DOCUMENT POPUP
+
+    function openDocument(viewUrl, downloadUrl, fileName) {
+
+        currentDownloadUrl = downloadUrl;
+        currentFileName = fileName;
+
+        preview.innerHTML = "";
+
+        const extension = fileName.split(".").pop().toLowerCase();
+
+        if (extension === "pdf") {
+
+            const iframe = document.createElement("iframe");
+
+            iframe.src = viewUrl;
+            iframe.title = fileName;
+
+            preview.appendChild(iframe);
+
+        } else if (["jpg", "jpeg", "png", "gif", "webp"].includes(extension)) {
+
+            const image = document.createElement("img");
+
+            image.src = viewUrl;
+            image.alt = fileName;
+
+            preview.appendChild(image);
+
+        } else {
+
+            const message = document.createElement("p");
+
+            message.className = "preview-message";
+            message.textContent =
+                "Preview not available for this file type. Please download the file.";
+
+            preview.appendChild(message);
+
+        }
+
+        modal.style.display = "flex";
+        document.body.style.overflow = "hidden";
+    }
+
+
+    // EVENT DELEGATION: DOCUMENT AND SIGNATURE LINKS
+
+    document.addEventListener("click", function (event) {
+
+        const link = event.target.closest(".document-open");
+
+        if (!link) {
+            return;
+        }
+
+        event.preventDefault();
+
+        console.log("DOCUMENT CLICKED");
+
+        const viewUrl = link.dataset.view;
+        const downloadUrl = link.dataset.download;
+        const fileName = link.dataset.filename || "Document";
+
+        if (!viewUrl || !downloadUrl) {
+            alert("Document URL is missing.");
+            return;
+        }
+
+        openDocument(viewUrl, downloadUrl, fileName);
+
+    });
+
+
+    // DOWNLOAD BUTTON
+
+    downloadButton.addEventListener("click", function () {
+
+        if (!currentDownloadUrl) {
+            alert("Download URL not found.");
+            return;
+        }
+
+        const link = document.createElement("a");
+
+        link.href = currentDownloadUrl;
+        link.download = currentFileName;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+    });
+
+
+    // CLOSE POPUP
+
+    function closeDocument() {
+
+        modal.style.display = "none";
+
+        preview.innerHTML = "";
+
+        currentDownloadUrl = "";
+        currentFileName = "";
+
+        document.body.style.overflow = "";
+
+    }
+
+    cancelButton.addEventListener("click", closeDocument);
+
+
+    // ESC KEY
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {
+            closeDocument();
+        }
+
+    });
+
+
+    // REJECT APPLICATION
+
+    const rejectButton = document.getElementById("rejectButton");
+
+    if (rejectButton) {
+
+        rejectButton.addEventListener("click", function () {
+
+            if (!confirm("Are you sure you want to reject this application?")) {
+                return;
+            }
+
+            let reason = prompt("Enter rejection reason:");
+
+            if (reason === null) {
+                return;
+            }
+
+            reason = reason.trim();
+
+            if (reason === "") {
+                alert("Rejection reason is required.");
+                return;
+            }
+
+            const form = document.createElement("form");
+
+            form.method = "POST";
+            form.action = {{ url_for('reject_admission', admission_id=admission.id) | tojson }};
+
+            const input = document.createElement("input");
+
+            input.type = "hidden";
+            input.name = "rejection_reason";
+            input.value = reason;
+
+            form.appendChild(input);
+
+            document.body.appendChild(form);
+
+            form.submit();
+
+        });
+
+    }
+
+})();
+</script>
+
+</body>
+</html>

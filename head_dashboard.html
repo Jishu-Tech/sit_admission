@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Head of Admission Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f6fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            background: #173b70;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header h2 {
+            margin: 0;
+        }
+
+        .logout {
+            background: #dc3545;
+            color: white;
+            padding: 10px 16px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .filters {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        select, button {
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        button {
+            background: #173b70;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+
+        .table-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #173b70;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f1f5fb;
+        }
+
+        .count {
+            margin: 15px 0;
+            font-weight: bold;
+            color: #173b70;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 15px;
+            }
+
+            .filters select,
+            .filters button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h2>Head of Admission Dashboard</h2>
+
+        <a href="{{ url_for('head_logout') }}" class="logout">
+            Logout
+        </a>
+    </div>
+
+    <div class="filters">
+
+        <form method="GET" action="{{ url_for('head_dashboard') }}"
+              style="display:flex; gap:12px; flex-wrap:wrap; width:100%;">
+
+            <select name="department">
+                <option value="">All Departments</option>
+
+                {% for department in departments %}
+                    <option value="{{ department }}"
+                        {% if selected_department == department %}selected{% endif %}>
+                        {{ department }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <select name="counsellor">
+                <option value="">All Counsellors</option>
+
+                {% for counsellor in counsellors %}
+                    <option value="{{ counsellor.counsellor_id }}"
+                        {% if selected_counsellor == counsellor.counsellor_id %}selected{% endif %}>
+                        {{ counsellor.name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit">Apply Filter</button>
+
+            <a href="{{ url_for('head_dashboard') }}"
+               style="padding:11px; background:#666; color:white;
+                      text-decoration:none; border-radius:5px;">
+                Reset
+            </a>
+
+        </form>
+
+    </div>
+
+    <div class="count">
+        Total Approved Students: {{ admissions|length }}
+    </div>
+
+    <div class="table-box">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>SL No.</th>
+                    <th>Student ID</th>
+                    <th>Recommendation ID</th>
+                    <th>Student Name</th>
+                    <th>Department</th>
+                    <th>Counsellor</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for student in admissions %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ student.student_id or '-' }}</td>
+                    <td>{{ student.rec_id or '-' }}</td>
+                    <td>{{ student.candidate or '-' }}</td>
+                    <td>{{ student.department or '-' }}</td>
+                    <td>{{ student.last_pulled_counsellor_name or 'Not Assigned' }}</td>
+                    <td>Approved</td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align:center;">
+                        No approved students found.
+                    </td>
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>
