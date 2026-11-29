@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SIT Admission Form</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:20px;background:#eee;font-family:"Times New Roman",serif;color:#111}
@@ -17,7 +16,6 @@ h2{text-align:center;text-decoration:underline;margin:0 0 20px}
 .student-info{flex:1}
 .student-info input,.student-info select{width:auto;max-width:170px;padding:4px;border:1px solid #777}
 .student-id{margin-bottom:12px}
-.student-id input{font-weight:bold;color:#173d68}
 .photo{width:90px;height:110px;border:1px solid black;text-align:center;overflow:hidden;display:flex;justify-content:center;align-items:center;font-size:12px}
 .photo img{width:100%;height:100%;object-fit:cover}
 .upload-controls{margin-top:6px;text-align:center}
@@ -30,9 +28,12 @@ input,select,textarea{width:100%;border:none;border-bottom:1px solid #aaa;outlin
 select{cursor:pointer}
 textarea{height:65px;resize:vertical}
 .address{height:100px;vertical-align:top}
+.same-address{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+.same-address input{width:auto}
 .subject-table input{text-align:center;min-width:35px}
 .subject-table td{padding:4px}
 .calculated{background:#f3f3f3;font-weight:bold}
+.best-five-row{background:#eaf2fc;font-weight:bold}
 .signature-section{display:flex;justify-content:space-between;gap:20px;margin-top:30px}
 .signature-box{width:45%;text-align:center}
 .signature-preview{height:65px;border:1px solid #555;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:5px;font-size:12px}
@@ -42,625 +43,502 @@ textarea{height:65px;resize:vertical}
 button{padding:10px 25px;background:#173d68;color:white;border:none;cursor:pointer;margin:5px;border-radius:3px}
 button:hover{background:#24588e}
 button:disabled{opacity:.6;cursor:not-allowed}
-.documents-table a{color:#173d68;font-weight:bold}
 .record-message{background:#e7f1ff;border:1px solid #8aaed6;padding:10px;margin:10px 0;text-align:center;font-weight:bold}
 .error-message{background:#ffeaea;border:1px solid #d88;color:#900;padding:10px;margin:10px 0;text-align:center}
-
-@media(max-width:750px){
- body{padding:5px}
- .page{width:100%;min-height:auto;padding:12px;overflow-x:auto}
- table{font-size:11px}
- input,select,textarea{font-size:11px}
- .header h1{font-size:18px}
- .header h3{font-size:12px}
- .signature-section{gap:10px}
-}
-
+@media(max-width:750px){body{padding:5px}.page{width:100%;min-height:auto;padding:12px;overflow-x:auto}table{font-size:11px}input,select,textarea{font-size:11px}.header h1{font-size:18px}.header h3{font-size:12px}.signature-section{gap:10px}}
 @page{size:A4;margin:0}
-
-@media print{
- body{background:white;padding:0}
- .page{width:210mm;min-height:297mm;margin:0;box-shadow:none;page-break-after:always}
- .buttons,.upload-controls,.same-address{display:none}
- input,textarea,select{color:black}
- .record-message,.error-message{display:none}
-}
+@media print{body{background:white;padding:0}.page{width:210mm;min-height:297mm;margin:0;box-shadow:none;page-break-after:always}.buttons,.upload-controls,.same-address{display:none}input,textarea,select{color:black}.record-message,.error-message{display:none}}
 </style>
 </head>
 <body>
 
-<!-- Flask ব্যাকএন্ড থেকে ডেটা জাভাস্ক্রিপ্টে পাস করা হচ্ছে -->
 <script>
-    window.SERVER_STUDENT_DATA = {{ student_data | tojson | safe }};
-    window.SERVER_STUDENT_FOUND = {{ 'true' if student_found else 'false' }};
-    window.SERVER_REC_ID = "{{ rec_id | default('') }}";
+window.SERVER_STUDENT_DATA = {{ student_data | default({}, true) | tojson | safe }};
+window.SERVER_STUDENT_FOUND = {{ 'true' if student_found else 'false' }};
+window.SERVER_REC_ID = {{ rec_id | default('') | tojson }};
 </script>
 
-<form id="admissionForm">
+<form id="admissionForm" action="{{ url_for('admission', rec_id=rec_id) }}" method="POST" enctype="multipart/form-data">
+<input type="hidden" name="recommendation_data" id="recommendation_data">
 
-<input type="hidden" name="rec_id" id="rec_id">
-
-<!-- PAGE 1 -->
+<!-- ================= PAGE 1 ================= -->
 <div class="page">
-
 <h2>Admission Form</h2>
-
 <div class="header">
 <h1>SILIGURI INSTITUTE OF TECHNOLOGY</h1>
 <h3>HILL CART RD, SURNA, SILIGURI, DIST: DARJEELING – 734009</h3>
 </div>
 
-<div id="recordMessage" class="record-message" style="display:none">
-Approved Admission Record - View / Print Only
-</div>
-
-{% if error %}
-<div class="error-message">{{ error }}</div>
-{% endif %}
+<div id="recordMessage" class="record-message" style="display:none"></div>
+{% if error %}<div class="error-message">{{ error }}</div>{% endif %}
+{% if success %}<div class="record-message">Admission form saved successfully.</div>{% endif %}
 
 <div class="photo-row">
 <div class="student-info">
-
-<div class="student-id">
-<b>Student ID:</b>
-<input type="text" id="student_id" name="student_id"
-value="{{ student_data.student_id | default('') }}"
-readonly placeholder="Student ID not generated">
-</div>
-
+<div class="student-id"><b>Student ID:</b><input type="text" id="student_id" name="student_id" readonly></div>
 <b>Admission Type:</b>
-<select name="admission_type" style="width:150px" disabled>
-<option value="">Select</option>
-<option value="Direct">Direct</option>
-<option value="Counseling">Counseling</option>
-<option value="Full">Full</option>
-<option value="Provisional">Provisional</option>
+<select name="admission_type" style="width:150px" required>
+<option value="">Select</option><option value="Direct">Direct</option><option value="Counseling">Counseling</option>
 </select>
-
 </div>
-
 <div style="text-align:center">
 <div class="photo" id="photoPreview">Passport Photo</div>
 <div class="upload-controls">
-<input type="file" id="passport_photo" accept="image/jpeg,image/png" disabled>
-<small>Uploaded Passport Photo</small>
+<input type="file" id="passport_photo" name="passport_photo" accept="image/jpeg,image/png" required>
+<small>Upload Passport Photo</small>
 </div>
 </div>
 </div>
-
-{% if uploaded_documents %}
-<div class="section">ALREADY UPLOADED DOCUMENTS</div>
-<table class="documents-table">
-<tr><th>Document Name</th><th>Status</th><th>Uploaded File</th></tr>
-{% for doc in uploaded_documents %}
-<tr>
-<td>{{ doc.document_name }}</td>
-<td>{{ doc.status or 'Uploaded' }}</td>
-<td>
-{% if doc.file_name %}
-<a href="{{ url_for('view_document', document_id=doc.id) }}" target="_blank">
-{{ doc.file_name }} - View / Download
-</a>
-{% else %}
-Not uploaded
-{% endif %}
-</td>
-</tr>
-{% endfor %}
-</table>
-{% endif %}
 
 <div class="section">STUDENT'S DETAIL: (Fill the form in Block Letters).</div>
-
 <table>
-<tr>
-<td colspan="2">Stream applied for:
-<select name="department" disabled>
-<option value="">Select Stream</option>
-<option value="MCA">MCA</option>
-<option value="MBA">MBA</option>
-<option value="BCA">BCA</option>
-<option value="BBA">BBA</option>
-</select>
-</td>
-<td colspan="2">Entrance Exam:
-<select name="entrance_exam" id="entrance_exam" disabled>
-<option value="">Select</option>
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-</select>
-</td>
-</tr>
-
-<tr>
-<td colspan="2">Entrance Roll Number:<input name="entrance_roll" id="entrance_roll" readonly></td>
-<td colspan="2">Entrance Rank:<input name="entrance_rank" id="entrance_rank" readonly></td>
-</tr>
-
-<tr><td colspan="4">Entrance Application ID:<input name="entrance_application_id" id="entrance_application_id" readonly></td></tr>
+<tr><td colspan="2">Stream applied for:<select name="department" required><option value="">Select Stream</option><option value="MCA">MCA</option><option value="MBA">MBA</option><option value="BCA">BCA</option><option value="BBA">BBA</option></select></td><td colspan="2">Entrance Exam:<select name="entrance_exam" id="entrance_exam" required><option value="">Select</option><option value="Yes">Yes</option><option value="No">No</option></select></td></tr>
+<tr><td colspan="2">Entrance Roll Number:<input name="entrance_roll" id="entrance_roll"></td><td colspan="2">Entrance Rank:<input name="entrance_rank" id="entrance_rank"></td></tr>
+<tr><td colspan="4">Entrance Application ID:<input name="entrance_application_id" id="entrance_application_id"></td></tr>
 <tr><td colspan="4" style="height:25px"></td></tr>
-<tr><td colspan="4"><b>Name of the Candidate:</b><input name="candidate" readonly></td></tr>
-<tr><td colspan="4">Date of Birth:<input type="date" name="dob" readonly></td></tr>
-
-<tr>
-<td colspan="2">Blood Group:<input name="blood_group" readonly></td>
-<td colspan="2">Sex (M/F):
-<select name="sex" disabled>
-<option value="">Select</option>
-<option value="Male">Male</option>
-<option value="Female">Female</option>
-<option value="Other">Other</option>
-</select>
-</td>
-</tr>
-
-<tr><td colspan="4">Category of Caste:<input name="category" readonly></td></tr>
-<tr><td colspan="2">Religion:<input name="religion" readonly></td><td colspan="2">Nationality:<input name="nationality" readonly></td></tr>
-<tr><td colspan="4">Email Address:<input type="email" name="email" readonly></td></tr>
-<tr><td colspan="4">Contact Number:<input type="tel" name="contact" readonly></td></tr>
+<tr><td colspan="4"><b>Name of the Candidate:</b><input name="candidate" required></td></tr>
+<tr><td colspan="4">Date of Birth:<input type="date" name="dob"></td></tr>
+<tr><td colspan="2">Blood Group:<input name="blood_group"></td><td colspan="2">Sex (M/F):<select name="sex"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></td></tr>
+<tr><td colspan="4">Category of Caste (General / SC / ST / OBC / Others Specify):<input name="category"></td></tr>
+<tr><td colspan="2">Religion:<input name="religion"></td><td colspan="2">Nationality:<input name="nationality"></td></tr>
+<tr><td colspan="4">Email Address:<input type="email" name="email"></td></tr>
+<tr><td colspan="4">Contact Number:<input type="tel" name="contact"></td></tr>
 </table>
 
-<div class="section">PARENT'S DETAIL</div>
-
+<div class="section">PARENT'S DETAIL: (Fill the form in Block Letters).</div>
 <table>
-<tr><td colspan="4">Name of Father:<input name="father_name" readonly></td></tr>
-<tr><td colspan="4">Occupation:<input name="father_occupation" readonly></td></tr>
-<tr><td colspan="4">Organization's Name:<input name="organization" readonly></td></tr>
-<tr>
-<td colspan="2">Email Address:<input name="father_email" readonly></td>
-<td colspan="2">Annual Income:<input name="annual_income" readonly></td>
-</tr>
-<tr>
-<td colspan="2">Contact Number:<input name="father_contact" readonly></td>
-<td colspan="2">Alt. Contact No:<input name="alternate_contact" readonly></td>
-</tr>
-<tr><td colspan="4">PAN Card Number:<input name="pan_number" readonly></td></tr>
-<tr><td colspan="4">Name of Mother:<input name="mother_name" readonly></td></tr>
-<tr><td colspan="4">Occupation:<input name="mother_occupation" readonly></td></tr>
-<tr><td colspan="4">Contact Number:<input name="mother_contact" readonly></td></tr>
-<tr><td colspan="4" class="address">Permanent Address:<textarea name="permanent_address" id="permanent_address" readonly></textarea></td></tr>
-<tr>
-<td colspan="4" class="address">
-Current Address:
-<textarea name="current_address" id="current_address" readonly></textarea>
-</td>
-</tr>
+<tr><td colspan="4">Name of Father:<input name="father_name"></td></tr>
+<tr><td colspan="4">Occupation (Service / Business):<input name="father_occupation"></td></tr>
+<tr><td colspan="4">Organization's Name:<input name="organization"></td></tr>
+<tr><td colspan="2">Email Address:<input type="text" name="father_email"></td><td colspan="2">Annual Income:<input name="annual_income"></td></tr>
+<tr><td colspan="2">Contact Number:<input name="father_contact"></td><td colspan="2">Alt. Contact No:<input name="alternate_contact"></td></tr>
+<tr><td colspan="4">PAN Card Number:<input name="pan_number"></td></tr>
+<tr><td colspan="4"><b>Name of Mother:</b><input name="mother_name"></td></tr>
+<tr><td colspan="4">Occupation (Service Holder / House Wife):<input name="mother_occupation"></td></tr>
+<tr><td colspan="4">Contact Number:<input name="mother_contact"></td></tr>
+<tr><td colspan="4" class="address">Residential Permanent Address:<textarea name="permanent_address" id="permanent_address"></textarea></td></tr>
+<tr><td colspan="4" class="address">Residential Current Address:<textarea name="current_address" id="current_address"></textarea><label class="same-address"><input type="checkbox" id="sameAddress">Same as permanent address</label></td></tr>
 </table>
 </div>
 
-<!-- PAGE 2 -->
+<!-- ================= PAGE 2 ================= -->
 <div class="page">
-
-<div class="section">ACADEMIC RECORDS</div>
-
+<div class="section">ACADEMIC RECORDS: (Fill the form in Block Letters).</div>
 <table>
-<tr><td colspan="4">Name and Place of School (X):<input name="school_x" readonly></td></tr>
-<tr><td colspan="4">Exam Board:<input name="board_x" readonly></td></tr>
-<tr>
-<td colspan="2">Total Marks:<input type="number" name="total_marks_x" id="total_marks_x" readonly></td>
-<td colspan="2">Obtained Marks:<input type="number" name="obtained_marks_x" id="obtained_marks_x" readonly></td>
-</tr>
-<tr><td colspan="4">Percentage:<input name="percentage_x" id="percentage_x" readonly></td></tr>
+<tr><td colspan="4"><b>Name and Place of School (X):</b><input name="school_x"></td></tr>
+<tr><td colspan="4">Exam Board (WBBSE / CBSE / ICSE / Others Specify):<input name="board_x"></td></tr>
+<tr><td colspan="2">Total Marks of Exam:<input type="number" name="total_marks_x" id="total_marks_x" readonly></td><td colspan="2">Total Marks Obtained:<input type="number" name="obtained_marks_x" id="obtained_marks_x" readonly></td></tr>
+<tr><td colspan="4">Total % Obtained:<input type="text" name="percentage_x" id="percentage_x" readonly></td></tr>
 </table>
-
 <br>
-
 <table class="subject-table">
-<thead>
-<tr><th>SUBJECTS</th><th>Theory</th><th>Practical</th><th>Total</th><th>Percentage</th></tr>
-</thead>
+<thead><tr><th rowspan="2">SUBJECTS</th><th colspan="2">MARKS OBTAINED</th><th rowspan="2">TOTAL<br>(Theory + Practical)</th><th rowspan="2">SUBJECT %</th></tr><tr><th>Theory</th><th>Practical</th></tr></thead>
 <tbody id="class10Subjects"></tbody>
 </table>
-
 <br>
-
 <table>
-<tr><td colspan="4">Name and Place of School (XII):<input name="school_xii" readonly></td></tr>
-<tr><td colspan="4">Exam Board:<input name="board_xii" readonly></td></tr>
-<tr>
-<td colspan="2">Best Five Maximum Marks:<input name="total_marks_xii" id="total_marks_xii" readonly></td>
-<td colspan="2">Best Five Obtained Marks:<input name="obtained_marks_xii" id="obtained_marks_xii" readonly></td>
-</tr>
-<tr>
-<td colspan="2">Best Five Percentage:<input name="percentage_xii" id="percentage_xii" readonly></td>
-<td colspan="2">PCM Marks:<input name="pcm_marks" id="pcm_marks" readonly></td>
-</tr>
-<tr><td colspan="4">PCM Percentage:<input name="pcm_percentage" id="pcm_percentage" readonly></td></tr>
+<tr><td colspan="4"><b>Name & Place of School (XII):</b><input name="school_xii"></td></tr>
+<tr><td colspan="4">Exam Board (WBCHSE / CBSE / ISC / Others Specify):<input name="board_xii"></td></tr>
+<tr><td colspan="2">Best Five Maximum Marks:<input type="number" name="total_marks_xii" id="total_marks_xii" readonly></td><td colspan="2">Best Five Obtained Marks:<input type="number" name="obtained_marks_xii" id="obtained_marks_xii" readonly></td></tr>
+<tr><td colspan="2">Best Five Percentage:<input type="text" name="percentage_xii" id="percentage_xii" readonly></td><td colspan="2">PCM Marks:<input type="number" name="pcm_marks" id="pcm_marks" readonly></td></tr>
+<tr><td colspan="4">PCM %:<input type="text" name="pcm_percentage" id="pcm_percentage" readonly></td></tr>
 </table>
-
 <br>
-
 <table class="subject-table">
-<thead>
-<tr><th>SUBJECTS</th><th>Theory</th><th>Practical</th><th>Total</th><th>Percentage</th></tr>
-</thead>
+<thead><tr><th rowspan="2">SUBJECTS</th><th colspan="2">MARKS OBTAINED</th><th rowspan="2">TOTAL<br>(Theory + Practical)</th><th rowspan="2">SUBJECT %</th></tr><tr><th>Theory</th><th>Practical</th></tr></thead>
 <tbody id="class12Subjects"></tbody>
 </table>
-
 <br>
-
 <div class="section">GRADUATION DETAILS</div>
-
 <table>
-<tr><td colspan="4">Graduation Exam:<input name="graduation_exam" readonly></td></tr>
-<tr><td colspan="4">College:<input name="college" readonly></td></tr>
-<tr><td colspan="4">University:<input name="university" readonly></td></tr>
-<tr>
-<td colspan="2">Total Marks:<input type="number" name="graduation_total_marks" id="graduation_total_marks" readonly></td>
-<td colspan="2">Obtained Marks:<input type="number" name="graduation_obtained_marks" id="graduation_obtained_marks" readonly></td>
-</tr>
-<tr><td colspan="4">Percentage:<input name="graduation_percentage" id="graduation_percentage" readonly></td></tr>
+<tr><td colspan="4"><b>Name of Exam (Graduation):</b><input name="graduation_exam"></td></tr>
+<tr><td colspan="4">Name and Place of College:<input name="college"></td></tr>
+<tr><td colspan="4">Name of University:<input name="university"></td></tr>
+<tr><td colspan="2">Total Marks of Exam:<input type="number" name="graduation_total_marks" id="graduation_total_marks" min="1"></td><td colspan="2">Total Marks Obtained:<input type="number" name="graduation_obtained_marks" id="graduation_obtained_marks" min="0"></td></tr>
+<tr><td colspan="4">Total % Obtained:<input type="text" name="graduation_percentage" id="graduation_percentage" readonly></td></tr>
 </table>
-
 <p><b>*All the above mentioned details are correct as per our knowledge.</b></p>
-
 <div class="signature-section">
-<div class="signature-box">
-<b>Candidate Signature</b>
-<div class="signature-preview" id="candidatePreview">Candidate Signature</div>
+<div class="signature-box"><b>Candidate Signature</b><div class="signature-preview" id="candidatePreview">Candidate Signature</div><input type="file" id="candidate_signature" name="candidate_signature" accept="image/jpeg,image/png" required></div>
+<div class="signature-box"><b>Guardian Signature</b><div class="signature-preview" id="guardianPreview">Guardian Signature</div><input type="file" id="guardian_signature" name="guardian_signature" accept="image/jpeg,image/png" required></div>
 </div>
-<div class="signature-box">
-<b>Guardian Signature</b>
-<div class="signature-preview" id="guardianPreview">Guardian Signature</div>
-</div>
-</div>
-
 </div>
 
 <div class="buttons">
+<button type="submit" id="submitAdmission">Submit Admission</button>
 <button type="button" onclick="window.print()">Print Form</button>
+<button type="reset">Reset Form</button>
 </div>
-
 </form>
 
 <script>
-(function () {
 "use strict";
 
 const form = document.getElementById("admissionForm");
-
 const studentData = window.SERVER_STUDENT_DATA || {};
-const found = window.SERVER_STUDENT_FOUND === true;
-const serverRecId = window.SERVER_REC_ID || "";
+const studentFound = window.SERVER_STUDENT_FOUND === true;
+const recId = window.SERVER_REC_ID || "";
+const recommendationInput = document.getElementById("recommendation_data");
+const studentIdField = document.getElementById("student_id");
 
-/* JSON parse */
-function parseJSON(value) {
-    if (typeof value === "string") {
-        try {
-            return JSON.parse(value);
-        } catch (e) {
-            console.error("JSON parse error:", e);
-            return {};
-        }
-    }
-    return value && typeof value === "object" ? value : {};
-}
-
-/* Main saved data */
-let savedFormData = parseJSON(studentData.form_data || {});
-
-/* Nested student_data support */
-if (savedFormData.student_data) {
-    savedFormData = parseJSON(savedFormData.student_data);
-}
-
-/* Recommendation data */
-const recommendation = parseJSON(
-    savedFormData.recommendation ||
-    savedFormData.recommendation_data ||
-    studentData.recommendation ||
-    studentData.recommendation_data ||
-    {}
-);
-
-/* All form data */
-const allData = {};
-
-/* Recursively collect nested values */
-function flatten(obj, depth = 0) {
-    if (!obj || typeof obj !== "object" || depth > 10) return;
-
-    Object.keys(obj).forEach(key => {
-        const value = obj[key];
-        if (value === null || value === undefined) return;
-
+function flattenData(source, target = {}) {
+    if (!source || typeof source !== "object") return target;
+    Object.entries(source).forEach(([key, value]) => {
         if (Array.isArray(value)) {
-            allData[key] = value;
-            value.forEach((item) => {
+            value.forEach((item, index) => {
                 if (item && typeof item === "object") {
-                    flatten(item, depth + 1);
-                }
+                    Object.entries(item).forEach(([childKey, childValue]) => {
+                        target[`${key}_${childKey}_${index + 1}`] = childValue;
+                    });
+                } else target[`${key}_${index + 1}`] = item;
             });
-        } else if (typeof value === "object") {
-            flatten(value, depth + 1);
-        } else {
-            allData[key] = value;
-        }
+        } else if (value && typeof value === "object") {
+            flattenData(value, target);
+        } else target[key] = value;
     });
+    return target;
 }
 
-flatten(studentData);
-flatten(savedFormData);
-flatten(recommendation);
-
-/* Database values have priority */
-const databaseValues = {
-    rec_id: studentData.rec_id || serverRecId,
-    student_id: studentData.student_id || "",
-    candidate: studentData.candidate || "",
-    father_name: studentData.guardian || studentData.father_name || "",
-    department: studentData.department || "",
-    admission_type: studentData.admission_type || "",
-    permanent_address: studentData.address || ""
-};
-
-Object.entries(databaseValues).forEach(([key, value]) => {
-    if (value !== "" && value !== null && value !== undefined) {
-        allData[key] = value;
-    }
-});
-
-/* Field name aliases */
-const aliases = {
-    guardian: "father_name",
-    guardian_name: "father_name",
-    father: "father_name",
-    fathername: "father_name",
-
-    candidate_name: "candidate",
-    student_name: "candidate",
-    name: "candidate",
-
-    phone: "contact",
-    mobile: "contact",
-    mobile_number: "contact",
-    phone_number: "contact",
-
-    email_address: "email",
-    dob_date: "dob",
-    date_of_birth: "dob",
-
-    caste: "category",
-    permanentAddress: "permanent_address",
-    currentAddress: "current_address",
-
-    school10: "school_x",
-    school12: "school_xii",
-    board10: "board_x",
-    board12: "board_xii",
-
-    graduation_college: "college",
-    graduation_university: "university"
-};
-
-Object.entries(aliases).forEach(([oldName, newName]) => {
-    if (
-        allData[oldName] !== undefined &&
-        (allData[newName] === undefined || allData[newName] === "")
-    ) {
-        allData[newName] = allData[oldName];
-    }
-});
-
-/* Set field value */
-function setValue(name, value) {
-    if (value === null || value === undefined) return;
-    if (typeof value === "object") return;
-
-    const field = form.elements.namedItem(name);
-    if (!field || field.type === "file") return;
-
-    if (field instanceof RadioNodeList) {
-        Array.from(field).forEach(item => {
-            item.checked =
-                String(item.value).toLowerCase() ===
-                String(value).toLowerCase();
-        });
-        return;
-    }
-
-    if (field.type === "date") {
-        field.value = String(value).substring(0, 10);
-        return;
-    }
-
-    field.value = String(value);
-}
-
-/* Create subject rows */
 function createSubjects(containerId, count) {
     const container = document.getElementById(containerId);
-    if (!container) return;
     container.innerHTML = "";
+
+    const isClass10 = containerId === "class10Subjects";
+
+    const theoryMax = isClass10 ? 90 : 80;
+    const practicalMax = isClass10 ? 10 : 30;
 
     for (let i = 1; i <= count; i++) {
         const row = document.createElement("tr");
+
         row.innerHTML = `
-            <td><input type="text" name="${containerId}_subject_${i}" readonly></td>
-            <td><input type="number" class="theory" name="${containerId}_theory_${i}" readonly></td>
-            <td><input type="number" class="practical" name="${containerId}_practical_${i}" readonly></td>
-            <td><input type="number" class="subject-total calculated" name="${containerId}_total_${i}" readonly></td>
-            <td><input type="text" class="subject-percent calculated" name="${containerId}_percentage_${i}" readonly></td>
+            <td>Sub ${i}:<input type="text" name="${containerId}_subject_${i}"></td>
+
+            <td>
+                <input type="number" min="0" max="${theoryMax}"
+                step="any" class="theory"
+                name="${containerId}_theory_${i}">
+            </td>
+
+            <td>
+                <input type="number" min="0" max="${practicalMax}"
+                step="any" class="practical"
+                name="${containerId}_practical_${i}">
+            </td>
+
+            <td>
+                <input type="number" class="subject-total calculated"
+                name="${containerId}_total_${i}" readonly>
+            </td>
+
+            <td>
+                <input type="text" class="subject-percent calculated"
+                name="${containerId}_percentage_${i}" readonly>
+            </td>
         `;
+
         container.appendChild(row);
     }
 }
-
 createSubjects("class10Subjects", 7);
 createSubjects("class12Subjects", 6);
 
-/* Support subject data saved as arrays */
-function fillSubjectArray(containerId, possibleKeys) {
-    let subjects = null;
-    for (const key of possibleKeys) {
-        if (Array.isArray(allData[key])) {
-            subjects = allData[key];
-            break;
+// Maximum marks limit - input করলেই বেশি নম্বর আটকাবে
+document.addEventListener("input", function (event) {
+
+    const field = event.target;
+
+    if (field.classList.contains("theory")) {
+
+        let max = field.closest("#class10Subjects") ? 90 : 80;
+
+        if (Number(field.value) > max) {
+            field.value = max;
+            alert("Maximum Theory Marks: " + max);
         }
     }
-    if (!subjects) return;
 
-    const rows = document.querySelectorAll("#" + containerId + " tr");
-    subjects.forEach((subject, index) => {
-        if (index >= rows.length || !subject || typeof subject !== "object") return;
-        const row = rows[index];
-        const subjectName = subject.subject || subject.subject_name || subject.name || "";
-        const theory = subject.theory || subject.theory_marks || subject.marks_theory || "";
-        const practical = subject.practical || subject.practical_marks || subject.marks_practical || "";
-        const total = subject.total || subject.total_marks || "";
+    if (field.classList.contains("practical")) {
 
-        row.querySelector(".subject-total").value = total;
-        row.querySelector('input[name*="_subject_"]').value = subjectName;
-        row.querySelector(".theory").value = theory;
-        row.querySelector(".practical").value = practical;
-    });
-}
+        let max = field.closest("#class10Subjects") ? 10 : 30;
 
-/* Fill subject fields by individual field names */
-function fillSubjectRows(containerId) {
-    const rows = document.querySelectorAll("#" + containerId + " tr");
-    rows.forEach((row, index) => {
-        const number = index + 1;
-        const fields = [
-            containerId + "_subject_" + number,
-            containerId + "_theory_" + number,
-            containerId + "_practical_" + number,
-            containerId + "_total_" + number,
-            containerId + "_percentage_" + number
-        ];
-        fields.forEach(name => {
-            if (allData[name] !== undefined) {
-                setValue(name, allData[name]);
-            }
-        });
-    });
-}
-
-/* Fill all form fields */
-function fillForm() {
-    Object.entries(allData).forEach(([key, value]) => {
-        if (typeof value !== "object") {
-            setValue(key, value);
+        if (Number(field.value) > max) {
+            field.value = max;
+            alert("Maximum Practical Marks: " + max);
         }
-    });
+    }
 
-    fillSubjectRows("class10Subjects");
-    fillSubjectRows("class12Subjects");
+});
 
-    fillSubjectArray("class10Subjects", [
-        "class10Subjects", "class10_subjects", "class_10_subjects", "subjects_10", "class10"
-    ]);
 
-    fillSubjectArray("class12Subjects", [
-        "class12Subjects", "class12_subjects", "class_12_subjects", "subjects_12", "class12"
-    ]);
+// Saved form_data-এর ভেতরের তথ্য এবং approved row-এর তথ্য মিলিয়ে নেওয়া।
+let savedFormData = studentData.form_data || {};
+if (typeof savedFormData === "string") {
+    try { savedFormData = JSON.parse(savedFormData); } catch (e) { savedFormData = {}; }
+}
+const allData = {
+    ...flattenData(savedFormData),
+    ...flattenData(studentData)
+};
+
+// কেবল এই ফর্মে থাকা field-এর নাম অনুযায়ী database column mapping।
+allData.student_id = studentData.student_id || "";
+allData.candidate = studentData.candidate || allData.candidate || "";
+allData.father_name = studentData.guardian || studentData.father_name || allData.father_name || allData.guardian || "";
+allData.department = studentData.department || allData.department || "";
+allData.admission_type = studentData.admission_type || allData.admission_type || "";
+allData.permanent_address = studentData.address || studentData.permanent_address || allData.permanent_address || "";
+
+function setFieldValue(name, value) {
+    if (value === null || value === undefined || value === "") return;
+    const field = form.elements.namedItem(name);
+    if (!field || field.type === "file" || field.type === "hidden") return;
+    if (field instanceof RadioNodeList) return;
+    if (field.type === "date") field.value = String(value).substring(0, 10);
+    else field.value = String(value);
 }
 
-fillForm();
+Object.entries(allData).forEach(([name, value]) => {
+    if (value === null || typeof value === "object") return;
+    setFieldValue(name, value);
+});
 
-/* Set IDs */
-document.getElementById("rec_id").value = studentData.rec_id || serverRecId;
-document.getElementById("student_id").value = studentData.student_id || "";
+// Approved record-এ যে field-এ value আছে সেটি lock হবে; ফাঁকা field editable থাকবে।
+form.querySelectorAll("input:not([type='hidden']):not([type='file']), textarea, select").forEach(field => {
+    if (field.id === "student_id" || field.classList.contains("calculated")) {
+        field.readOnly = true;
+        return;
+    }
+    if (String(field.value || "").trim() !== "") {
+        if (field.tagName === "SELECT") {
+            const saved = field.value;
+            field.style.pointerEvents = "none";
+            field.tabIndex = -1;
+            field.addEventListener("change", () => field.value = saved);
+        } else field.readOnly = true;
+    }
+});
+studentIdField.value = allData.student_id || "";
+recommendationInput.value = JSON.stringify({rec_id: recId, student_id: allData.student_id || ""});
 
-/* Record message */
 const recordMessage = document.getElementById("recordMessage");
-if (found && studentData.student_id) {
-    recordMessage.textContent = "Approved Admission Record | Student ID: " + studentData.student_id;
-    recordMessage.style.display = "block";
-} else if (found) {
-    recordMessage.textContent = "Approved record loaded, but Student ID was not generated.";
-    recordMessage.style.display = "block";
+if (studentFound) {
+    recordMessage.textContent = "Approved Admission Record | Student ID: " + (allData.student_id || "");
 } else {
     recordMessage.textContent = "No approved admission record found.";
-    recordMessage.style.display = "block";
     recordMessage.style.background = "#ffeaea";
 }
+recordMessage.style.display = "block";
 
-/* Calculations */
+// Image preview and validation
+function imagePreview(inputId, previewId) {
+    const input = document.getElementById(inputId);
+    input.addEventListener("change", function () {
+        const file = this.files[0];
+        if (!file) return;
+        if (!["image/jpeg", "image/png"].includes(file.type)) {
+            alert("Please upload JPG or PNG image.");
+            this.value = "";
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            alert("Image must be below 2 MB.");
+            this.value = "";
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = e => {
+            const preview = document.getElementById(previewId);
+            preview.innerHTML = "";
+            const img = document.createElement("img");
+            img.src = e.target.result;
+            preview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+    });
+}
+imagePreview("passport_photo", "photoPreview");
+imagePreview("candidate_signature", "candidatePreview");
+imagePreview("guardian_signature", "guardianPreview");
+
+// Entrance exam Yes/No
+const entranceExam = document.getElementById("entrance_exam");
+const entranceFields = [
+    document.getElementById("entrance_roll"),
+    document.getElementById("entrance_rank"),
+    document.getElementById("entrance_application_id")
+];
+function checkEntranceExam() {
+    if (entranceExam.value === "No") {
+        entranceFields.forEach(field => { field.value = "N/A"; field.readOnly = true; });
+    } else {
+        entranceFields.forEach(field => {
+            if (field.value === "N/A") field.value = "";
+            field.readOnly = false;
+        });
+    }
+}
+entranceExam.addEventListener("change", checkEntranceExam);
+
+// Calculations
 function calculateClass10() {
     const rows = document.querySelectorAll("#class10Subjects tr");
     let obtained = 0;
-    let hasMarks = false;
-
     rows.forEach(row => {
-        const t = row.querySelector(".theory");
-        const p = row.querySelector(".practical");
-        const theory = Number(t.value) || 0;
-        const practical = Number(p.value) || 0;
-
-        if (t.value !== "" || p.value !== "") {
-            hasMarks = true;
-        }
-
+        const theory = parseFloat(row.querySelector(".theory").value) || 0;
+        const practical = parseFloat(row.querySelector(".practical").value) || 0;
         const total = theory + practical;
         row.querySelector(".subject-total").value = total.toFixed(2);
         row.querySelector(".subject-percent").value = total.toFixed(2) + "%";
         obtained += total;
     });
-
-    if (hasMarks) {
-        const maximum = rows.length * 100;
-        document.getElementById("total_marks_x").value = maximum;
-        document.getElementById("obtained_marks_x").value = obtained.toFixed(2);
-        document.getElementById("percentage_x").value = (obtained / maximum * 100).toFixed(2) + "%";
-    }
+    const maximum = rows.length * 100;
+    document.getElementById("total_marks_x").value = maximum;
+    document.getElementById("obtained_marks_x").value = obtained.toFixed(2);
+    document.getElementById("percentage_x").value = ((obtained / maximum) * 100).toFixed(2) + "%";
 }
 
-function calculateClass12() {
+function calculateBestFive() {
     const rows = document.querySelectorAll("#class12Subjects tr");
     const subjects = [];
-    let hasMarks = false;
-
-    rows.forEach(row => {
-        const t = row.querySelector(".theory");
-        const p = row.querySelector(".practical");
-        const theory = Number(t.value) || 0;
-        const practical = Number(p.value) || 0;
-
-        if (t.value !== "" || p.value !== "") {
-            hasMarks = true;
-        }
-
+    rows.forEach((row, index) => {
+        const theory = parseFloat(row.querySelector(".theory").value) || 0;
+        const practical = parseFloat(row.querySelector(".practical").value) || 0;
         const total = theory + practical;
         row.querySelector(".subject-total").value = total.toFixed(2);
         row.querySelector(".subject-percent").value = total.toFixed(2) + "%";
         const name = row.querySelector('input[name*="_subject_"]').value.trim().toLowerCase();
-        subjects.push({name, total});
+        subjects.push({index, total, name});
     });
-
-    if (!hasMarks) return;
-
     const bestFive = [...subjects].sort((a, b) => b.total - a.total).slice(0, 5);
     const obtained = bestFive.reduce((sum, item) => sum + item.total, 0);
-
     document.getElementById("total_marks_xii").value = 500;
     document.getElementById("obtained_marks_xii").value = obtained.toFixed(2);
-    document.getElementById("percentage_xii").value = (obtained / 500 * 100).toFixed(2) + "%";
-
+    document.getElementById("percentage_xii").value = ((obtained / 500) * 100).toFixed(2) + "%";
     const pcmNames = ["physics", "chemistry", "mathematics", "maths", "math"];
-    const pcm = subjects.filter(s => pcmNames.includes(s.name));
-
+    const pcm = subjects.filter(item => pcmNames.includes(item.name));
     if (pcm.length === 3) {
-        const pcmMarks = pcm.reduce((sum, item) => sum + item.total, 0);
-        document.getElementById("pcm_marks").value = pcmMarks.toFixed(2);
-        document.getElementById("pcm_percentage").value = (pcmMarks / 300 * 100).toFixed(2) + "%";
+        const marks = pcm.reduce((sum, item) => sum + item.total, 0);
+        document.getElementById("pcm_marks").value = marks.toFixed(2);
+        document.getElementById("pcm_percentage").value = ((marks / 300) * 100).toFixed(2) + "%";
+    } else {
+        document.getElementById("pcm_marks").value = "";
+        document.getElementById("pcm_percentage").value = "";
     }
+}
+document.addEventListener("input", event => {
+    if (event.target.closest("#class10Subjects")) calculateClass10();
+    if (event.target.closest("#class12Subjects")) calculateBestFive();
+});
+
+const graduationTotal = document.getElementById("graduation_total_marks");
+const graduationObtained = document.getElementById("graduation_obtained_marks");
+const graduationPercentage = document.getElementById("graduation_percentage");
+function calculateGraduation() {
+    const maximum = parseFloat(graduationTotal.value) || 0;
+    const obtained = parseFloat(graduationObtained.value) || 0;
+    graduationPercentage.value = maximum > 0 ? ((obtained / maximum) * 100).toFixed(2) + "%" : "";
+}
+graduationTotal.addEventListener("input", calculateGraduation);
+graduationObtained.addEventListener("input", calculateGraduation);
+
+// Same address
+const permanent = document.getElementById("permanent_address");
+const current = document.getElementById("current_address");
+const sameAddress = document.getElementById("sameAddress");
+sameAddress.addEventListener("change", function () {
+    if (this.checked) current.value = permanent.value;
+});
+permanent.addEventListener("input", function () {
+    if (sameAddress.checked) current.value = permanent.value;
+});
+
+// Marks validation
+function validateMarks() {
+
+    // Madhyamik: Theory 90, Practical 10
+    const class10Rows = document.querySelectorAll("#class10Subjects tr");
+
+    for (const row of class10Rows) {
+        const theory = Number(row.querySelector(".theory").value) || 0;
+        const practical = Number(row.querySelector(".practical").value) || 0;
+
+        if (theory > 90 || practical > 10) {
+            alert("Madhyamik: Theory maximum 90 and Practical maximum 10.");
+            return false;
+        }
+    }
+
+    // HS: Theory 80, Practical 30
+    const class12Rows = document.querySelectorAll("#class12Subjects tr");
+
+    for (const row of class12Rows) {
+        const theory = Number(row.querySelector(".theory").value) || 0;
+        const practical = Number(row.querySelector(".practical").value) || 0;
+
+        if (theory > 80 || practical > 30) {
+            alert("HS: Theory maximum 80 and Practical maximum 30.");
+            return false;
+        }
+    }
+
+    return true;
 }
 
-function calculateGraduation() {
-    const total = Number(document.getElementById("graduation_total_marks").value) || 0;
-    const obtained = Number(document.getElementById("graduation_obtained_marks").value) || 0;
-    if (total > 0) {
-        document.getElementById("graduation_percentage").value = (obtained / total * 100).toFixed(2) + "%";
+// Submit
+form.addEventListener("submit", function (event) {
+    if (!studentFound || !studentIdField.value.trim()) {
+        event.preventDefault();
+        alert("Approved student record or Student ID is missing. Please open the form using the correct Recommendation ID.");
+        return;
     }
-}
+    if (entranceExam.value === "") {
+        event.preventDefault();
+        alert("Please select Entrance Exam Yes or No.");
+        entranceExam.focus();
+        return;
+    }
+    checkEntranceExam();
+    if (!validateMarks()) {
+        event.preventDefault();
+        return;
+    }
+    const gradMax = parseFloat(graduationTotal.value) || 0;
+    const gradObtained = parseFloat(graduationObtained.value) || 0;
+    if (gradMax > 0 && gradObtained > gradMax) {
+        event.preventDefault();
+        alert("Graduation obtained marks cannot exceed maximum marks.");
+        graduationObtained.focus();
+        return;
+    }
+    calculateClass10();
+    calculateBestFive();
+    calculateGraduation();
+    recommendationInput.value = JSON.stringify({rec_id: recId, student_id: studentIdField.value});
+    const optionalFields = ["organization", "father_email", "alternate_contact", "mother_name", "mother_occupation", "mother_contact"];
+    optionalFields.forEach(name => {
+        const field = form.querySelector(`[name="${name}"]`);
+        if (field && field.value.trim() === "") field.value = "N/A";
+    });
+});
+
+// Reset
+form.addEventListener("reset", function () {
+    setTimeout(() => {
+        document.getElementById("photoPreview").textContent = "Passport Photo";
+        document.getElementById("candidatePreview").textContent = "Candidate Signature";
+        document.getElementById("guardianPreview").textContent = "Guardian Signature";
+        sameAddress.checked = false;
+        studentIdField.value = allData.student_id || "";
+        calculateClass10();
+        calculateBestFive();
+        calculateGraduation();
+    }, 0);
+});
 
 calculateClass10();
-calculateClass12();
+calculateBestFive();
 calculateGraduation();
-
-})();
 </script>
-
 </body>
 </html>
